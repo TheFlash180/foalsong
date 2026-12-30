@@ -20,8 +20,8 @@ void vertex() {
 	VERTEX += w * s * .22 + vec3(0.0, bounce * .10 * (.6 + .4 * sin(ph)), 0.0) * s;
 }
 void fragment() {
-	vec4 h = texture(hair, vec2(UV.x, UV.y * mix(1.0, .93, id))); if (solid > .5) h = vec4(.5 + .4 * sin((UV.x * 3.0 + UV.y * 2.0) * 25.0), .8, .5, 1.0);
-	float a = h.a * smoothstep(1.02, .92, UV.y / max(len, .01)); float lod = textureQueryLod(hair, UV).x; ALPHA = clamp(a * (1.0 + max(lod, 0.0) * .35), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = .42; ALPHA_ANTIALIASING_EDGE = .3; ALPHA_TEXTURE_COORDINATE = UV * vec2(2048.0, 1024.0);
+	float ly = UV.y / (len * mix(.86, 1.0, id)); vec4 h = texture(hair, vec2(UV.x, min(ly, 1.0))); if (solid > .5) h = vec4(.5 + .4 * sin((UV.x * 3.0 + UV.y * 2.0) * 25.0), .8, .5, 1.0);
+	float a = h.a * step(ly, 1.0); float lod = textureQueryLod(hair, UV).x; ALPHA = clamp(a * (1.0 + max(lod, 0.0) * .35), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = .42; ALPHA_ANTIALIASING_EDGE = .3; ALPHA_TEXTURE_COORDINATE = UV * vec2(2048.0, 1024.0);
 	vec3 c = mix(root, tip, smoothstep(.0, .75, k + (h.b - .5) * .5)); c = mix(c, streak, step(1.0 - streaks, h.b) * .8);
 	ALBEDO = c * mix(.42, 1.25, h.r) * mix(.55, 1.0, h.g);
 	vec3 n = normalize(NORMAL); if (!FRONT_FACING) n = n; vec3 t = normalize(BINORMAL + 1e-4); NORMAL = normalize(n + TANGENT * (h.r - .5) * .55);

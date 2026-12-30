@@ -9,7 +9,7 @@ func _ready() -> void:
 	var cam := Camera3D.new(); add_child(cam); var i := 0
 	RenderingServer.global_shader_parameter_set("g_wind", .12)
 	for v: Dictionary in JSON.parse_string(a.stage):
-		var hs: Array[Horse] = []; var many: Array = v.get("many", [v]); var k := 0
+		var hs: Array[Horse] = []; var many: Array = v.get("many", [] if v.has("people") else [v]); var k := 0
 		for m: Dictionary in many:
 			var h := Horse.new(); add_child(h); var l := Horse.fresh(); l.merge(m.get("look", {}), true); if m.has("random"): var r := RandomNumberGenerator.new(); r.seed = int(m.random); l = Horse.random(r, m.get("breed", "")); l.merge(m.get("look", {}), true)
 			h.setup(l); var s: Dictionary = {}; s.merge(v.get("set", {}), true); s.merge(m.get("set", {}), true)
@@ -18,10 +18,16 @@ func _ready() -> void:
 			hs.append(h); k += 1
 			if v.has("rider"): _rider(h, v)
 		var c: Array = v.get("cam", [4, 1.6, 0]); var t: Array = v.get("at", [0, 1, 0]); cam.fov = v.get("fov", 35); cam.look_at_from_position(Vector3(c[0], c[1], c[2]), Vector3(t[0], t[1], t[2]))
+		var ps: Array[Person] = []
+		for m: Dictionary in v.get("people", []):
+			var q := Person.new(); add_child(q); var l := Person.fresh(); l.merge(m.get("look", {}), true); q.setup(l); var c2: Array = m.get("pos", [0, 0, 0]); q.position = Vector3(c2[0], c2[1], c2[2]); q.rotation.y = deg_to_rad(m.get("yaw", 0.0)); ps.append(q)
+			for s in m.get("set", {}): q.anim.set(s, Vector3(m.set[s][0], m.set[s][1], m.set[s][2]) if m.set[s] is Array else m.set[s])
+			for f in int(v.get("run", 1.0) * 60.0): q.anim.update(1.0 / 60.0)
 		for n in int(v.get("n", 1)):
 			if v.has("ph"): for h in hs: h.anim.ph = v.ph[n]; h.anim.update(.0001); h.anim.ph = v.ph[n]; h.anim.update(.0001)
 			for f in 3: await get_tree().process_frame
 			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [a.out, i]); i += 1
 		for h in hs: h.queue_free()
+		for h in ps: h.queue_free()
 	get_tree().quit()
 func _rider(_h: Horse, _v: Dictionary) -> void: pass

@@ -1,0 +1,10 @@
+# name  recording  first  last  [loop] [still]
+idle    113_21  20 330 loop still
+dig     80_05   64 192 loop still
+rake    80_34   190 310 loop still
+sweep   143_28  23 112 loop still
+pick    115_01  12 100 still
+gather  111_17  2 92 still
+wave    113_27  6 64 still
+hop     16_01   20 60 still
+wash    79_90   60 240 loop still

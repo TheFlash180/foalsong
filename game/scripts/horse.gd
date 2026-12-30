@@ -88,7 +88,7 @@ func hair_style() -> void:
 func _horn() -> void:
 	if horn: horn.queue_free(); horn = null
 	if not look.horn: return
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var L := .52 * lerpf(.18, 1.0, look.age); var n := 40; var m := 16
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var L := .42 * lerpf(.18, 1.0, look.age); var n := 40; var m := 16
 	for i in n + 1:
 		var t := i / float(n); var r := .021 * lerpf(.7, 1.0, look.age) * (1.0 - t * .93)
 		for k in m + 1: var an := TAU * k / m; var gr := 1.0 - .20 * pow(.5 + .5 * cos(an * 1.0 - t * 34.0), 3.0); st.set_uv(Vector2(k / float(m), t)); st.add_vertex(Vector3(cos(an) * r * gr, t * L, sin(an) * r * gr))
@@ -98,7 +98,7 @@ func _horn() -> void:
 	# on the forehead, a hand under the poll
 	var hd: Vector3 = J[HorseMesh.idx.head]; var best := Vector3.ZERO; var V: PackedVector3Array = made.parts.body.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var k2 := H / scale.x / 1.6; var goal := hd + Vector3(0, -.055, -.17) * k2
 	for v in V: if absf(v.x) < .02 and v.distance_to(goal) < best.distance_to(goal): best = v
-	horn.position = best - hd + Vector3(0, -.004, .01); horn.basis = Basis(Vector3.RIGHT, deg_to_rad(-47.0))
+	horn.position = best - hd + Vector3(0, -.004, .01); horn.basis = Basis(Vector3.RIGHT, deg_to_rad(-52.0))
 
 ## height of the back above the ground in the standing pose, at z in the horse's own measure
 func back_y(z: float) -> float:

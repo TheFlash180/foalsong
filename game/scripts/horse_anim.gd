@@ -148,10 +148,11 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 	# --- neck: nods in the walk, rows in the canter
 	var nod := sw * (.055 * sin(a2 * 2.0 - .9)) + ca * -.085 * cos(a2 - .55) + ga * -.12 * cos(a2 - .75) + tr * .012 * sin(a2 * 2.0) + sin(t * .7) * .01 * st
 	var up := neck; if air: up += lerpf(.12, -.30, sin(clampf(jump, 0, 1) * PI)) * jump_k
-	var stretch := -.26 * ga * clampf(amp, 0, 1); var low := maxf(0.0, -up); var each := nod * .5 + stretch * .3 + (maxf(up, 0.0) * .20 if up > 0.0 else -low * .54) + flex * .05 - gp_comp()
+	var stretch := -.26 * ga * clampf(amp, 0, 1); var low := maxf(0.0, -up); var each := nod * .5 + stretch * .3 + maxf(up, 0.0) * .20 + flex * .05 - gp_comp()
 	var ny := (neck_yaw + turn * .9) * .25
-	_child(I.neck1, Basis(Vector3.UP, ny) * rx(each * 1.15)); _child(I.neck2, Basis(Vector3.UP, ny) * rx(each)); _child(I.neck3, Basis(Vector3.UP, ny) * rx(each * .85)); _child(I.neck4, Basis(Vector3.UP, ny) * rx(each * .6 - flex * .22))
-	_child(I.head, Basis(Vector3.UP, ny * .6) * rx(-each * 1.9 * (1.0 if low < .01 else lerpf(1.0, .50, minf(low, 1.0))) - flex * .42 + maxf(up, 0.0) * .1 - low * .12 - body_p * .25))
+	# grazing: the neck folds at its root and the head hangs from it
+	_child(I.neck1, Basis(Vector3.UP, ny) * rx(each * 1.15 - low * .92)); _child(I.neck2, Basis(Vector3.UP, ny) * rx(each - low * .52)); _child(I.neck3, Basis(Vector3.UP, ny) * rx(each * .85 - low * .24)); _child(I.neck4, Basis(Vector3.UP, ny) * rx(each * .6 - flex * .22 - low * .02))
+	_child(I.head, Basis(Vector3.UP, ny * .6) * rx(-each * 1.9 - flex * .42 + maxf(up, 0.0) * .1 + low * .98 - body_p * .25))
 	_child(I.jaw, rx(-mouth * .28))
 	if fine:
 		ear_now = ear_now.lerp(ears, 1.0 - exp(-dt * 7.0))

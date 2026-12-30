@@ -70,11 +70,11 @@ for a in SAND: sand=np.maximum(sand,sm(rect(*a),.6,-.4))
 sand=np.maximum(sand,sm(np.hypot(X-100,Z-62),9.6,8.8)); beach=sm(lk+noise(40,33)*.03,1.24,1.10)*sm(Z,480,520)*sm(np.abs(X-150),170,120); sand=np.maximum(sand,beach); sand=np.maximum(sand,sm(rd,wid+3.0,wid)*.75); sand=np.maximum(sand,sm(pd,1.3,1.12)*.4)
 race=np.abs(oval(-380,400,125,70)); trk=sm(race,13.5,12.0); kept=trk*1.0
 kept=np.maximum(kept,sm(rect(420,-150,290,200),6,-4)*.8); kept=np.maximum(kept,sm(rect(-42,-24,46,44),4,-3)*.85); kept=np.maximum(kept,sm(rect(300,345,130,100),6,-4)*.6); kept=np.maximum(kept,sm(rect(-380,320,130,34),5,-3)*.8); kept=np.maximum(kept,sm(D['road'],9,5)*.5)
-for a in ((96,-34,74,64),(100,140,96,74),(-104,44,76,76)): kept=np.maximum(kept,sm(rect(*a),2,-2)*.45)
+for a in ((96,-34,74,64),(100,140,96,74),(-116,30,60,60)): kept=np.maximum(kept,sm(rect(*a),2,-2)*.45)
 wn=noise(14,40)*.55+noise(34,41)*.35; wood=sm(wn+sm(-Z,170,330)*1.5+sm(far,560,760)*.9-.55-low*2.2,-.1,.45)
 clr=np.minimum.reduce([D[k]-RW[k] for k in RW]+[rd-wid-3]); wood*=sm(clr,1.0,6.0)
 for k,(cx,cz,w,d,y) in VEN.items(): wood*=sm(rect(cx,cz,w,d),4,26 if k!='glade' else 14)
-for a in ((96,-34,74,64),(100,140,96,74),(-104,44,76,76),(42,66,80,54),(-42,-24,50,50),(-80,120,60,56)): wood*=sm(rect(*a),2,14)
+for a in ((96,-34,74,64),(100,140,96,74),(-116,30,60,60),(42,66,80,54),(-42,-24,50,50),(-80,120,60,56)): wood*=sm(rect(*a),2,14)
 wood*=sm(lk,1.15,1.35)*sm(pd,1.4,2.0)*(1-beach); wood*=sm(h,WATER+.8,WATER+2.0)
 kept*=1-bare; 
 cov=np.stack([bare,sand,wood,kept],-1).clip(0,1); (cov*255+.5).astype('u1').tofile(O+'cover.bin')

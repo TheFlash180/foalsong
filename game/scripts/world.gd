@@ -25,9 +25,11 @@ var low := 0.0
 var high := 0.0
 signal progress(k: float)
 
+var places: Places
 func build(bare := false) -> void:
 	var k := 0.0; if not bare: flora = Flora.new(self); add_child(flora)
-	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_water] + ([] if bare else [flora.grass_all, flora.trees_all, flora.small_all]): f.call(); k += 1.0 / 7.0; progress.emit(k); await get_tree().process_frame
+	places = Places.new(self); add_child(places)
+	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_water, places.build] + ([] if bare else [flora.grass_all, flora.trees_all, flora.small_all]): await f.call(); k += 1.0 / 8.0; progress.emit(k); await get_tree().process_frame
 
 func _load_maps() -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json")); n = int(land.size); step = land.step; half = (n - 1) * step * .5; water_y = land.water; low = land.low; high = land.high
@@ -37,6 +39,13 @@ func _load_maps() -> void:
 func height(x: float, z: float) -> float:
 	var u := clampf((x + half) / step, 0.0, n - 1.001); var v := clampf((z + half) / step, 0.0, n - 1.001); var i := int(u); var j := int(v); var fu := u - i; var fv := v - j; var o := j * n + i
 	return lerpf(lerpf(heights[o], heights[o + 1], fu), lerpf(heights[o + n], heights[o + n + 1], fu), fv)
+var decks := []                  # bridges: [middle, direction, half its length, half its width, height at one end, at the other, arch]
+## what one stands on
+func level(x: float, z: float) -> float:
+	var y := height(x, z)
+	for d in decks: var v: Vector2 = Vector2(x, z) - d[0]; var u: float = v.dot(d[1]); if absf(u) < d[2] and absf(v.cross(d[1])) < d[3]: var k: float = u / d[2] * .5 + .5; y = maxf(y, lerpf(d[4], d[5], k) + sin(k * PI) * d[6])
+	return y
+func flora_bar(p: Vector3, wide: float, deep: float) -> void: if flora: flora.places.append([p.x, p.z, wide * .5 + 2.5, deep * .5 + 2.5])
 func normal(x: float, z: float, e := 1.5) -> Vector3: return Vector3(height(x - e, z) - height(x + e, z), 2.0 * e, height(x, z - e) - height(x, z + e)).normalized()
 ## r trodden earth, g sand, b wood, a kept short
 func ground(x: float, z: float) -> Color: var o := (clampi(int((z + half) / step + .5), 0, n - 1) * n + clampi(int((x + half) / step + .5), 0, n - 1)) * 4; return Color8(cover[o], cover[o + 1], cover[o + 2], cover[o + 3])
@@ -139,10 +148,12 @@ func set_mood(m: Dictionary, to_sun: Vector3) -> void:
 	var thick := smoothstep(.002, .010, m.fog); var hzn := Color(m.horizon); var blue := hzn.lerp(m.zenith, .62).lerp(Color(.36, .50, .70) * hzn.get_luminance() * 1.5, .5); for k in [["g_air_low", hzn.lerp(blue, .45 * (1.0 - thick)) * lerpf(.80, .92, thick)], ["g_air_blue", blue.lerp(hzn, thick) * lerpf(.62, .88, thick)], ["g_air_sun", Color(m.glow)]]: RenderingServer.global_shader_parameter_set(k[0], _lin(k[1]))
 	RenderingServer.global_shader_parameter_set("g_air_k", m.fog * AIR); RenderingServer.global_shader_parameter_set("g_sun", to_sun); RenderingServer.global_shader_parameter_set("g_night", dark()); env.volumetric_fog_density = m.vol * .2; env.volumetric_fog_albedo = Color(.9, .92, .95)
 	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
-	var am := Color(m.horizon).lerp(m.zenith, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .4).lerp(Color(m.color) * gy, .25); env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.adjustment_saturation = m.sat; _expose()
+	var am := Color(m.horizon).lerp(m.zenith, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .4).lerp(Color(m.color) * gy, .25); amb = am; env.ambient_light_sky_contribution = .3;  env.adjustment_saturation = m.sat; _expose()
 var shade := 0.0                # how much roof or wood is over the eye: it opens slowly
 var shade_to := 0.0
-func _expose() -> void: env.tonemap_exposure = mood.exp * (1.0 + shade * .7)
+var amb := Color.WHITE
+var indoors := 0.0
+func _expose() -> void: env.tonemap_exposure = mood.exp * (1.0 + shade * .45); var gy := amb.get_luminance(); env.ambient_light_color = amb.lerp(Color(1.0, .80, .58) * gy, indoors * .55); env.ambient_light_energy = mood.amb * 1.75 * (1.0 - indoors * .45); env.ambient_light_sky_contribution = .3 * (1.0 - indoors)
 static func _lin(c: Color) -> Vector3: var l := c.srgb_to_linear(); return Vector3(l.r, l.g, l.b)
 static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var r := {}; for k in a: r[k] = lerp(a[k], b[k], t)
@@ -151,9 +162,12 @@ static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 func _process(dt: float) -> void:
 	clock += dt; if water == null: return
 	var cam := get_viewport().get_camera_3d()
+	places.tick(dt)
 	if cam:
 		var at := cam.get_global_transform_interpolated().origin; RenderingServer.global_shader_parameter_set("g_cam", at); eye.position = Vector3(at.x, 0, at.z); _fit(at)
 		if flora: flora.follow(at)
+		var in_ := 1.0 if places.inside(at) else 0.0; shade_to = in_
+		if in_ != indoors: indoors = move_toward(indoors, in_, dt * 1.6); _expose()
 		if shade != shade_to: shade = move_toward(shade, shade_to, dt * .6); _expose()
 	sky_mat.set_shader_parameter("t", clock); sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
 

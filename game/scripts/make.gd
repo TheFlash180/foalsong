@@ -106,6 +106,9 @@ func window(x: float, y: float, w: float, h: float, frame: Color, shutter := Col
 	if flowers: box(Vector3(0, -h * .5 - .16, .2), Vector3(w * .95, .2, .22), WOOD, Color(.42, .27, .16))
 	return pop()
 func done(parent: Node3D = null, smooth_shadow := true) -> MeshInstance3D:
+	if V.is_empty():
+		var no := MeshInstance3D.new(); if parent: parent.add_child(no)
+		return no
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = U2; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = I
 	var tg := PackedFloat32Array(); tg.resize(V.size() * 4)      # which way the picture runs over each face
 	for i in range(0, I.size(), 3):

@@ -56,7 +56,27 @@ def go(L):
             return L[:i]+['\t'*n+h,'\t'*(n+1)+r]+['\t'+x if x.strip() else x for x in L[i+1:e]]+L[e:]
         return L[:i]+['\t'*n+h,'\t'*(n+1)+r]+L[i+1:]
     return None
+# two traps the language does not warn about: an else after a one-line "if a: if b: x" goes to the inner if, and a case of a match may not begin on its own line when more follows
+def trap(L):
+    for i in range(len(L)-1):
+        l=L[i]; n=ind(l); s=l.strip(); nx=L[i+1]
+        if not s or s[0]=='#': continue
+        if ind(nx)==n and re.match(r'(else|elif)\b',nx.strip()) and re.match(r'(if|elif|else)\b',s):
+            c=cut(s)
+            if c and any(re.match(r'if\b',p.strip()) for p in parts(c[1])):
+                p=parts(c[1]); k=next(k for k,q in enumerate(p) if re.match(r'if\b',q.strip())); out=['\t'*n+c[0]]
+                if k: out.append('\t'*(n+1)+';'.join(p[:k]).strip())
+                out.append('\t'*(n+1)+';'.join(p[k:]).strip()); return L[:i]+out+L[i+1:]
+        m=re.match(r'((?:"[^"]*"(?:, )?)+|\d+|_):\s+(\S.*)$',s)
+        if m and ind(nx)>n and nx.strip():
+            return L[:i]+['\t'*n+m.group(1)+':','\t'*(n+1)+m.group(2)]+L[i+1:]
+    return None
 for f in sys.argv[1:]:
     L=open(f).read().split('\n'); ch=0
-    while (M:=go(L)) and ch<900: L=M; ch+=1
-    if ch: open(f,'w').write('\n'.join(L)); print('opened',ch,'lines in',f)
+    while True:
+        r=trap(L) 
+        if r is None: r=go(L)
+        if r is None: break
+        L=r; ch+=1
+        if ch>400: sys.exit('stuck in '+f)
+    if ch: open(f,'w').write('\n'.join(L)); print('traps opened in',f,ch)

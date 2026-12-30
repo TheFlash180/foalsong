@@ -1,0 +1,59 @@
+class_name CamRig
+extends Node3D
+## The camera: looks where you ask, swings in behind a moving horse by itself, and never goes through a wall.
+var p: Player
+var ctl: Controls
+var cam: Camera3D
+var yaw := 0.0
+var pitch := -.16
+var dist := 4.0
+var shake := 0.0
+var idle := 9.0
+var sens := 1.0
+var pad_sens := 1.0
+var invert := false
+var invert_x := false
+var rush := 1.0
+var auto := 1.0
+var target := Vector3.ZERO
+var held: Callable              # a scene may take the camera
+var clock := 0.0
+var fov := 62.0
+var shake_scale := .7
+var near_ := 1.0                # how close a wall lets it be, 1 = as far as it likes
+var zoom := 1.0
+var tight := 0.0                # a contest keeps it behind the horse
+var lead := Vector3.ZERO        # looks a little ahead: the next fence
+func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; player.cam = self; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+func _ready() -> void: cam = Camera3D.new(); cam.far = 5000; cam.near = .06; cam.fov = fov; add_child(cam); cam.current = true; process_priority = 10; snap()
+func snap() -> void: yaw = p.heading(); pitch = -.16; dist = _far(); target = _aim(); near_ = 1.0; lead = Vector3.ZERO
+func _far() -> float: return ((4.6 + p.steed.size() * .9 + clampf(p.steed.speed / 14.0, 0, 1) * 1.3) if p.steed else 3.3) * zoom
+func _aim() -> Vector3: return p.at() + Vector3(0, (1.62 * p.steed.size() + .25) if p.steed else 1.32, 0)
+func _process(dt: float) -> void:
+	clock += dt; if p.w == null or p.w.water == null: return
+	if held.is_valid(): held.call(cam, dt); return
+	var m := ctl.take_mouse() if p.main.can_look() else Vector2.ZERO; if not p.main.can_look(): ctl.take_mouse()
+	var l := ctl.look() if p.main.can_look() else Vector2.ZERO; var d := Vector2(-m.x, -m.y) * .0024 * sens; l = l * (.35 + .65 * l.length()); d += Vector2(-l.x * 2.9, -l.y * 1.9) * pad_sens * dt
+	if invert: d.y = -d.y
+	if invert_x: d.x = -d.x
+	if d.length() > .0004: idle = 0.0
+	else: idle += dt
+	yaw = wrapf(yaw + d.x, -PI, PI); pitch = clampf(pitch + d.y, -1.15, .5)
+	if ctl.hit("recentre") and p.main.can_look(): idle = 9.0; back_t = .5
+	back_t -= dt; var v := p.pace(); var wait := lerpf(1.3, .35, tight) if ctl.pad else lerpf(2.2, .7, tight)
+	if (idle > wait and absf(v) > .6 and auto > 0.0) or back_t > 0.0:
+		var goal := p.heading(); if lead != Vector3.ZERO and p.steed: var q := lead - p.at(); if q.length() > 3.0: goal = lerp_angle(goal, atan2(-q.x, -q.z), .42 * tight)
+		var k := (clampf(absf(v) / 6.0, .15, 1.0) * (1.15 if p.steed else .55) * auto * (1.0 + tight * 1.0)) if back_t <= 0.0 else 9.0
+		yaw = lerp_angle(yaw, goal, 1.0 - exp(-dt * k * smoothstep(0.0, 1.0, idle - wait + .2 if back_t <= 0.0 else 1.0))); pitch = lerpf(pitch, -.15, 1.0 - exp(-dt * .8 * auto))
+	dist = lerpf(dist, _far(), 1.0 - exp(-dt * 2.5)); var aim := _aim(); if target.distance_to(aim) > 12.0: target = aim
+	target.x = lerpf(target.x, aim.x, 1.0 - exp(-dt * 26.0)); target.z = lerpf(target.z, aim.z, 1.0 - exp(-dt * 26.0)); target.y = lerpf(target.y, aim.y, 1.0 - exp(-dt * (5.0 if p.steed and not p.steed.air else 7.0)))
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var out := b.z * dist; var at := target + out; var w := p.w
+	var free := 1.0; if w.places.inside(target) or w.places.inside(at): free = clampf(w.solids.clear(target, at, .16), .28, 1.0)
+	else: free = clampf(w.solids.clear(target, at, .12), .4, 1.0)
+	near_ = lerpf(near_, free, 1.0 - exp(-dt * (22.0 if free < near_ else 3.0))); at = target + out * near_; at.y = maxf(at.y, w.level(at.x, at.z) + .35)
+	if w.depth(at.x, at.z) > 0.0: at.y = maxf(at.y, w.water_y + .35)
+	if w.places.inside(at): at.y = minf(at.y, w.level(at.x, at.z) + 3.1)
+	shake = maxf(0.0, shake - dt * 1.6); var sh := shake * shake * shake_scale * .35; var j := Vector3(sin(clock * 47.0), sin(clock * 53.0 + 1.0), 0) * sh
+	cam.position = at + b * j * .5; cam.basis = Basis.looking_at((target - cam.position).normalized(), Vector3.UP) * Basis.from_euler(j * .12)
+	var fast := clampf((absf(v) - 7.0) / 8.0, 0, 1) if p.steed else 0.0; cam.fov = lerpf(cam.fov, fov + fast * 13.0 * rush, 1.0 - exp(-dt * 2.5))
+var back_t := 0.0

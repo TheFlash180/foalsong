@@ -10,4 +10,4 @@ for l in sys.stdin:
     m=re.search(r"type of \"(\w+)\" variable.*res://(scripts/\w+\.gd):(\d+)",l)
     if not m: continue
     v,f,n=m[1],m[2],int(m[3]); L=open(f).read().split("\n"); L[n-1]=re.sub(r"\bvar "+v+r" :=","var "+v+" =",L[n-1]); open(f,"w").write("\n".join(L))'; done
-echo "$R" | grep -vE 'Could not (resolve class|parse global class)|^$' | head -${LINES_MAX:-30}
+echo "$R" | grep -vE 'Identifier "(Game|Sound|Updates)" not declared|Could not (resolve class|parse global class)|^$' | head -${LINES_MAX:-30}

@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""The horse: one body, warped into breeds and into a foal, with its own skeleton, skin weights, eyes, mane, tail and feathers.
+Source: "HORSE [DRAFT HORSE]" by VapTor (CC BY), read by tools/horse_source.py into /opt/raw/obj/horse_src.npz.  ->  game/assets/horse/horse.bin + .json
+Units metres, Godot axes: y up, the horse looks along -z, its left is -x."""
+import numpy as np, json, os, struct
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix, diags
+OUT=os.path.join(os.path.dirname(__file__),'../game/assets/horse/'); os.makedirs(OUT,exist_ok=True)
+d=np.load('/opt/raw/obj/horse_src.npz'); v=d['BASE LOW_0_v'].astype(float); T=d['BASE LOW_0_t']; UV=d['BASE LOW_0_uv'].copy(); UV[:,1]=1-UV[:,1]
+S=.752; B=np.stack([v[:,0]*S,(v[:,2]-v[:,2].min())*S,-v[:,1]*S],1)
+rng=np.random.default_rng(5)
+sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+# ---------------------------------------------------------------- bones: name, parent, head, (left ones are mirrored to the right)
+BONES=[('root',None,(0,0,0)),('body','root',(0,1.20,.15)),('pelvis','body',(0,1.24,.52)),('chest','body',(0,1.20,-.05)),
+ ('neck1','chest',(0,1.23,-.36)),('neck2','neck1',(0,1.38,-.47)),('neck3','neck2',(0,1.53,-.58)),('neck4','neck3',(0,1.645,-.68)),('head','neck4',(0,1.70,-.765)),('jaw','head',(0,1.565,-.80)),
+ ('tail1','pelvis',(0,1.33,.955)),('tail2','tail1',(0,1.27,1.05)),('tail3','tail2',(0,1.14,1.10)),('tail4','tail3',(0,.98,1.12)),('tail5','tail4',(0,.80,1.13)),('tail6','tail5',(0,.60,1.13))]
+SIDE=[('ear','head',(.055,1.785,-.815)),('scap','chest',(.13,1.26,-.20)),('hum','scap',(.185,1.00,-.46)),('fore','hum',(.175,.80,-.295)),('cannonF','fore',(.18,.455,-.315)),('pastF','cannonF',(.183,.165,-.295)),('hoofF','pastF',(.186,.085,-.37)),
+ ('fem','pelvis',(.14,1.10,.74)),('tib','fem',(.185,.88,.68)),('cannonH','tib',(.165,.545,1.005)),('pastH','cannonH',(.168,.165,1.045)),('hoofH','pastH',(.175,.085,.985))]
+for s,q in (('L',-1),('R',1)):
+    for n,p,h in SIDE: BONES.append((n+s,p+s if any(p==x[0] for x in SIDE) else p,(h[0]*q,h[1],h[2])))
+names=[b[0] for b in BONES]; J0=np.array([b[2] for b in BONES],float); par=[names.index(b[1]) if b[1] else -1 for b in BONES]
+ENDS={'root':None,'jaw':(0,1.33,-1.04),'head':(0,1.42,-1.08),'tail6':(0,.42,1.12)}
+def tail_of(n):
+    if n in ENDS: return ENDS[n]
+    i=names.index(n); k=[j for j in range(len(names)) if par[j]==i]
+    b=n[:-1]; q=-1 if n.endswith('L') else 1
+    if b=='ear': return (q*.085,1.885,-.87)
+    if b=='hoofF': return (q*.19,.0,-.44)
+    if b=='hoofH': return (q*.18,.0,.93)
+    if n=='body': return (0,1.2,-.05)
+    if n=='chest': return (0,1.23,-.36)
+    if n=='pelvis': return (0,1.33,.95)
+    return tuple(J0[k[0]])
+# ---------------------------------------------------------------- the breeds: how the draft body is warped. 1 or 0 = as the source
+W=dict(leg=1.0,leg_t=1.0,knob=0.,bw=1.,bd=1.,bl=1.,withers=0.,croup=0.,neck_t=1.,neck_l=0.,neck_up=0.,crest=0.,head=1.,head_w=1.,dish=0.,muz=1.,ear=1.,hoof=1.,rump=1.,size=1.)
+TYPES={
+ 'warm':dict(leg=1.15,leg_t=.80,knob=.10,bw=.83,bd=.93,bl=.97,withers=.050,croup=.030,neck_t=.80,neck_l=.05,neck_up=.06,head=.93,head_w=.90,muz=.93,ear=.95,hoof=.86,rump=.86,size=.98),
+ 'race':dict(leg=1.27,leg_t=.72,knob=.13,bw=.73,bd=.87,bl=.99,withers=.066,croup=.030,neck_t=.70,neck_l=.08,neck_up=-.02,head=.90,head_w=.84,muz=.90,ear=.95,hoof=.80,rump=.80,size=.94),
+ 'arab':dict(leg=1.17,leg_t=.70,knob=.12,bw=.77,bd=.87,bl=.88,withers=.040,croup=.006,neck_t=.70,neck_l=.06,neck_up=.20,crest=.018,head=.84,head_w=.90,dish=.020,muz=.76,ear=.86,hoof=.80,rump=.80,size=.93),
+ 'draft':dict(leg=1.02,leg_t=.98,knob=.03,bw=1.03,bd=1.0,bl=1.0,withers=.030,croup=.010,neck_t=.96,neck_l=.02,neck_up=.08,crest=.03,head=1.0,head_w=1.0,muz=1.0,ear=1.0,hoof=1.05,rump=1.0,size=1.05),
+ 'pony':dict(leg=.93,leg_t=.93,knob=.05,bw=.98,bd=.97,bl=.93,withers=.012,croup=.020,neck_t=.88,neck_l=-.03,neck_up=.05,crest=.02,head=.93,head_w=1.0,dish=.006,muz=.88,ear=.80,hoof=.90,rump=.95,size=.82),
+ 'foal':dict(leg=1.56,leg_t=.80,knob=.24,bw=.62,bd=.74,bl=.70,withers=.020,croup=.020,neck_t=.60,neck_l=-.10,neck_up=.12,head=.86,head_w=.86,dish=-.010,muz=.70,ear=1.02,hoof=.74,rump=.64,size=.53)}
+AX={'F':np.array([(.80,.175,-.295),(.455,.18,-.315),(.30,.18,-.305),(.165,.183,-.292),(.085,.186,-.37),(0,.19,-.40)]),'H':np.array([(.88,.185,.72),(.545,.165,1.0),(.30,.165,1.03),(.165,.168,1.045),(.085,.172,.99),(0,.18,.97)])}
+def warp(P,o):
+    q={**W,**o}; p=P.copy(); x,y,z=p.T
+    # --- the head, scaled about the poll; a dished face; a finer muzzle
+    neck0=np.array([0,1.25,-.38]); poll=np.array([0,1.72,-.76]); nd=(poll-neck0)/np.linalg.norm(poll-neck0)
+    hw=sm(-(z+.72)+.35*(y-1.55),-.03,.06)*sm(y,1.22,1.30)*(z<-.5)
+    fd=np.array([0,1.38-1.72,-1.12+.76]); fl=np.linalg.norm(fd); fd/=fl; r=p-poll; along=r@fd/fl          # 0 poll, 1 muzzle
+    up=np.array([0,-fd[2],fd[1]]); h=r@up                                                       # out of the face
+    r=r-hw[:,None]*np.outer(q['dish']*np.exp(-((along-.52)/.17)**2)*sm(h,-.03,.07),up)
+    m=1+(q['muz']-1)*sm(along,.45,.95); r=r*(1+hw*(m-1))[:,None]+hw[:,None]*np.outer(along*fl*(1-m),fd)
+    r[:,0]*=1+hw*(q['head_w']-1); r*=(1+hw*(q['head']-1))[:,None]
+    er=sm(y,1.79,1.82)*(z>-.92)*(np.abs(x)>.03); e0=np.stack([np.sign(x)*.075,np.full_like(x,1.79),np.full_like(x,-.815)],1)-poll; r+=(er*(q['ear']*q['head']-q['head']))[:,None]*(p-poll-e0)
+    p=poll+r
+    # --- the neck: finer, longer, carried higher
+    t=np.clip(((P-neck0)@nd)/np.linalg.norm(poll-neck0),0,1); nw=sm(-z+.35*(y-1.3),.22,.55)*sm(y,.95,1.25); ax=neck0+np.outer(t*np.linalg.norm(poll-neck0),nd)
+    thin=1+(q['neck_t']-1)*nw*(1-hw)*sm(t,-.05,.25); off=p-ax; p=ax+off*thin[:,None]
+    top=(off@np.array([0,nd[2]*-1,nd[1]])); p+=np.outer(q['crest']*nw*(1-hw)*np.sin(np.pi*t)*sm(top,.0,.12),[0,.7,.7])
+    p+=np.outer(q['neck_l']*t*nw,nd)
+    a=-q['neck_up']*nw*sm(t,0,.6); c,s=np.cos(a),np.sin(a); yy=p[:,1]-neck0[1]; zz=p[:,2]-neck0[2]; p[:,1]=neck0[1]+c*yy+s*zz; p[:,2]=neck0[2]-s*yy+c*zz
+    # the head keeps its slope when the neck is carried higher
+    # --- the barrel
+    tw=sm(y,.70,.86)*(1-nw)*(1-hw); wx=1+(np.where(P[:,2]>.35,q['bw']+(q['rump']-q['bw'])*sm(P[:,2],.35,.7),q['bw'])-1)*np.maximum(tw,0)
+    lx=sm(P[:,1],.86,.70)*(1-hw); wx=wx*(1-lx)+lx*(1+(np.where(P[:,2]>.35,q['rump'],q['bw'])-1)*0); p[:,0]*=wx
+    # the legs come along inwards as a whole
+    side=np.sign(P[:,0]); inn=np.where(P[:,2]>.35,q['rump'],q['bw']); p[:,0]+=lx*side*np.minimum(np.abs(P[:,0])/.05,1)*.17*(inn-1)
+    p[:,1]+=q['withers']*np.exp(-((P[:,2]+.17)/.17)**2)*sm(P[:,1],1.22,1.42)*np.exp(-(P[:,0]/.11)**2)-q['croup']*sm(P[:,2],.30,.62)*sm(P[:,1],1.15,1.42)
+    # --- legs: finer, but joints and hooves less so
+    for k,A in AX.items():
+        f=(P[:,2]>.35) if k=='H' else (P[:,2]<=.35); w=sm(P[:,1],.86,.60)*f*(1-hw)*(np.abs(P[:,0])>.02)
+        o_=A[::-1]; cx=np.interp(P[:,1],o_[:,0],o_[:,1])*side+side*.17*(inn-1)*lx; cz=np.interp(P[:,1],o_[:,0],o_[:,2])
+        jt=np.exp(-((P[:,1]-(.545 if k=='H' else .455))/.07)**2)+np.exp(-((P[:,1]-.165)/.045)**2); g=q['leg_t']+q['knob']*jt; g=g+(q['hoof']-g)*sm(P[:,1],.13,.08)
+        p[:,0]+=w*(g-1)*(p[:,0]-cx); p[:,2]+=w*(g-1)*(p[:,2]-cz)
+    # --- heights: depth of the chest, then length of the legs
+    y=p[:,1].copy(); D=q['bd']; y=np.where(y>1.36,y,np.where(y>.76,1.36-(1.36-y)*D,y+.60*(1-D)))
+    sh=.60*(1-D); lo=y-sh*(P[:,1]<.0); base=.10+0*y; L=q['leg']; low=.76+sh
+    y=np.where(y<low,np.where(y-sh<.10,y-sh,.10+(y-sh-.10)*(((low-.10)*L)/(low-sh-.10)) ),y+(low-.10)*L+.10-low); p[:,1]=y
+    # --- length of the back
+    z0=p[:,2]; p[:,2]=np.where(z0<-.2,z0,np.where(z0<.6,-.2+(z0+.2)*q['bl'],z0+.8*(q['bl']-1)))
+    return p*q['size']
+# ---------------------------------------------------------------- weld (for normals and smoothing), normals, tangents
+_,wi,inv=np.unique(np.round(B,5),axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
+def normals(p):
+    n=np.zeros((len(wi),3)); f=np.cross(p[T[:,1]]-p[T[:,0]],p[T[:,2]]-p[T[:,0]])
+    for k in range(3): np.add.at(n,inv[T[:,k]],f)
+    n/=np.linalg.norm(n,axis=1)[:,None]+1e-12; return n[inv]
+def tangents(p,n):
+    e1=p[T[:,1]]-p[T[:,0]]; e2=p[T[:,2]]-p[T[:,0]]; u1=UV[T[:,1]]-UV[T[:,0]]; u2=UV[T[:,2]]-UV[T[:,0]]; r=1/(u1[:,0]*u2[:,1]-u2[:,0]*u1[:,1]+1e-12)
+    t=np.zeros_like(p); b=np.zeros_like(p); ft=(e1*u2[:,1:2]-e2*u1[:,1:2])*r[:,None]; fb=(e2*u1[:,0:1]-e1*u2[:,0:1])*r[:,None]
+    ar=np.linalg.norm(np.cross(e1,e2),axis=1)[:,None]; ft*=ar/(np.linalg.norm(ft,axis=1)[:,None]+1e-9); fb*=ar/(np.linalg.norm(fb,axis=1)[:,None]+1e-9)
+    for k in range(3): np.add.at(t,T[:,k],ft); np.add.at(b,T[:,k],fb)
+    t-=n*(t*n).sum(1)[:,None]; t/=np.linalg.norm(t,axis=1)[:,None]+1e-9; w=np.sign((np.cross(n,t)*b).sum(1)); return np.concatenate([t,-w[:,None]],1)
+# outward?
+n0=normals(B)
+if (n0*(B-np.array([0,1.1,.2])))[(np.abs(B[:,1]-1.1)<.2)&(np.abs(B[:,2]-.2)<.2)].sum()<0: T=T[:,::-1].copy(); n0=normals(B)
+# ---------------------------------------------------------------- skin weights: distance to the bones, only where a bone belongs, then smoothed over the skin
+def seg(P,a,b):
+    a=np.array(a,float); b=np.array(b,float); ab=b-a; t=np.clip(((P-a)@ab)/(ab@ab+1e-12),0,1); return np.linalg.norm(P-(a+np.outer(t,ab)),axis=1)
+P=B[wi]; X,Y,Z=P.T; nb=len(names); w=np.zeros((len(P),nb))
+RAD=dict(body=.26,pelvis=.24,chest=.27,neck1=.21,neck2=.18,neck3=.15,neck4=.12,head=.09,jaw=.05,ear=.02,scap=.13,hum=.12,fore=.075,cannonF=.04,pastF=.035,hoofF=.05,fem=.15,tib=.09,cannonH=.045,pastH=.035,hoofH=.05,tail1=.05)
+for i,nm in enumerate(names):
+    b=nm[:-1] if nm[:-1] in RAD and nm not in RAD else nm
+    if b not in RAD: continue
+    D_=np.maximum(seg(P,J0[i],tail_of(nm))-RAD[b]*.75,.004); g=(.03/D_)**3.0; q=-1 if nm.endswith('L') else 1; own=nm!=b
+    if own: g*=sm(X*q,.0,.05)
+    if b in('fore','cannonF','pastF','hoofF'): g*=(Z<.2)*sm(Y,.98,.80)
+    if b in('tib','cannonH','pastH','hoofH'): g*=(Z>.4)*sm(Y,1.0,.84)
+    if b in('scap','hum'): g*=(Z<.10)*sm(-Z,-.10,.06)*sm(Y,1.42,1.28)*sm(np.abs(X),.06,.17)*.9
+    if b=='fem': g*=sm(Z,.42,.60)*sm(Y,1.36,1.20)*sm(np.abs(X),.04,.14)
+    if b in('body','chest','pelvis'): g*=sm(Y,.68,.80)*(1-.95*sm(-Z,.66,.72))
+    if b in('neck1','neck2','neck3','neck4'): g*=sm(-Z,.16,.34)*sm(Y,.95,1.15)
+    if b=='jaw': g*=0
+    if b=='ear': g*=sm(Y,1.79,1.82)*50
+    if b=='head': g*=sm(-(Z+.72)+.35*(Y-1.55),-.05,.05)*60
+    w[:,i]=g
+w/=w.sum(1)[:,None]+1e-12
+E_=np.concatenate([inv[T][:,[0,1]],inv[T][:,[1,2]],inv[T][:,[2,0]]]); E_=np.concatenate([E_,E_[:,::-1]]); A=coo_matrix((np.ones(len(E_)),(E_[:,0],E_[:,1])),shape=(len(P),)*2).tocsr(); A.data[:]=1; A=diags(1/np.asarray(A.sum(1)).ravel())@A
+hd=sm(-(Z+.72)+.35*(Y-1.55),.02,.06)*(Y>1.2)
+for k in range(14): w=w+(A@w-w)*(.6*(1-.8*hd)*np.where(Y<.6,.45,1))[:,None]
+# the lower jaw with its lip, teeth and tongue: everything under the line of the mouth
+line=(P-np.array([0,1.375,-1.10]))@np.array([0,.62,.78]); fj=(np.array([0,1.38,-1.12])-np.array([0,1.72,-.76])); al=((P-np.array([0,1.72,-.76]))@fj)/(fj@fj)
+jw=hd*sm(-((P-np.array([0,1.352,-1.075]))@np.array([0,.80,-.60])),-.004,.012)*sm(al,.30,.62); hi_=names.index('head'); w[:,names.index('jaw')]=w[:,hi_]*jw; w[:,hi_]*=1-jw
+def top4(w):
+    idx=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,idx,1); ww/=ww.sum(1)[:,None]; return idx,ww
+bi,bw_=top4(w); bi=bi[inv]; bw_=bw_[inv]
+# ---------------------------------------------------------------- extra parts are laid per breed with the same number of points, so breeds can be mixed
+def tube(path,rad,n=8):
+    pts=[];uv=[];tr=[]
+    for i,(c,r) in enumerate(zip(path,rad)):
+        t=path[min(i+1,len(path)-1)]-path[max(i-1,0)]; t/=np.linalg.norm(t); a=np.cross(t,[1,0,0]); a/=np.linalg.norm(a); b=np.cross(t,a)
+        for k in range(n+1): an=2*np.pi*k/n; pts.append(c+(a*np.cos(an)+b*np.sin(an))*r); uv.append((k/n,i/(len(path)-1)))
+    for i in range(len(path)-1):
+        for k in range(n): q=i*(n+1)+k; tr+=[(q,q+n+1,q+1),(q+1,q+n+1,q+n+2)]
+    return np.array(pts),np.array(uv),np.array(tr)
+crestz=np.linspace(-.795,-.10,60)
+crest_i=[wi[np.where((np.abs(P[:,2]-zz)<.022)&(np.abs(P[:,0])<.03)&(P[:,1]>1.3))[0][np.argmax(P[np.where((np.abs(P[:,2]-zz)<.022)&(np.abs(P[:,0])<.03)&(P[:,1]>1.3))[0],1])]] for zz in crestz]
+cards={}                                     # part: list of (function giving the card's points for a breed, uv, bones)
+R=np.random.default_rng(11)
+def strip(c,side,wd,col,ncol,segs,flip=False):
+    """a card from its middle line c (segs+1 points), sideways vectors and widths"""
+    L=c-side*wd[:,None]*.5; Q=c+side*wd[:,None]*.5; return np.stack([L,Q],1).reshape(-1,3)
+def strip_uv(col,ncol,segs): k=np.linspace(0,1,segs+1); return np.stack([np.stack([np.full_like(k,(col+.03)/ncol),k],1),np.stack([np.full_like(k,(col+.97)/ncol),k],1)],1).reshape(-1,2)
+def strip_tr(segs): return np.array([t for i in range(segs) for t in ((2*i,2*i+1,2*i+2),(2*i+1,2*i+3,2*i+2))])
+NC=8
+def widthfield(p):
+    tree=cKDTree(p[:,1:]); 
+    def f(yz):
+        _,i=tree.query(yz,k=14); return np.abs(p[i,0]).max(1)
+    return f
+def build(tn):
+    o=TYPES[tn]; p=warp(B,o); J=warp(J0,o); sz=o['size']; out={'p':p,'J':J,'n':normals(p)}; r=np.random.default_rng(21); part={}
+    cr=p[crest_i]; cr=np.stack([np.zeros(len(cr)),np.convolve(np.pad(cr[:,1],3,'edge'),np.ones(7)/7,'valid'),np.convolve(np.pad(cr[:,2],3,'edge'),np.ones(7)/7,'valid')],1); wf=widthfield(p[wi])
+    # --- mane: three layers, falling to the right, and some hair that will not lie
+    cc=[];meta=[]
+    SEG=7
+    def fall(k,side,ln,wd,lift,out_,back,col,rs):
+        a=np.array([np.interp(k,np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw=np.array([np.interp(min(k+.03,1),np.linspace(0,1,60),cr[:,j])-np.interp(max(k-.03,0),np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw/=np.linalg.norm(fw)
+        c=[a+np.array([side*.004,-.012,0])*sz]; dv=np.array([side*.55,lift,.0]); 
+        for s in range(SEG):
+            st=ln/SEG*sz; dv=dv*.52+np.array([side*.16,-1.0,back])*.48; dv/=np.linalg.norm(dv); q=c[-1]+dv*st; lim=wf(q[None,1:])[0]+out_*sz*(.35+.65*(s+1)/SEG)
+            if abs(q[0])<lim: q[0]=side*lim
+            c.append(q)
+        c=np.array(c); w_=wd*sz*np.array([.75,1,1.05,1.05,1,.95,.85,.6]); return strip(c,np.tile(fw,(SEG+1,1)),w_,0,NC,SEG)
+    for lay,(n,ln,wd,lift,ou) in enumerate([(30,.30,.075,.75,.010),(30,.29,.070,1.0,.018),(26,.24,.06,1.3,.027)]):
+        for i in range(n):
+            k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); l=ln*tap*r.uniform(.88,1.12); cc.append(fall(k,1,l,wd*r.uniform(.85,1.2),lift,ou,r.uniform(-.05,.22),0,0)); meta.append((k,int(r.integers(NC)),SEG))
+    for i in range(9): k=(i+.5)/9; cc.append(fall(k,-1,.13*r.uniform(.8,1.2),.05,1.2,.012,.1,0,0)); meta.append((k,int(r.integers(NC)),SEG))
+    part['mane']=(cc,meta)
+    # --- a standing mane: foals and hogged horses. It stands up along the crest
+    cc=[];meta=[]
+    for i in range(34):
+        k=.02+.95*(i+.5)/34
+        for sd in(-1,0,1):
+            a=np.array([np.interp(k,np.linspace(0,1,60),cr[:,j]) for j in range(3)]); b=np.array([np.interp(min(k+.035,1),np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw=(b-a)/np.linalg.norm(b-a); u=np.cross(fw,[1,0,0]); u=u*np.sign(u[1]+1e-9); h=.085*(.65+.35*np.sin(np.pi*k))*sz*r.uniform(.85,1.15)*(1.5 if tn=='foal' else 1)
+            c=np.array([a+np.array([sd*.008,-.010,0])*sz+u*h*t+np.array([sd*.022*t*t+.012*t*t,0,0])*sz*r.uniform(.6,1.4)-fw*h*.12*t for t in np.linspace(0,1,4)]); cc.append(strip(c,np.tile(fw,(4,1)),np.array([.05,.052,.05,.038])*sz*(1.3 if tn=='foal' else 1),0,NC,3)); meta.append((k,int(r.integers(NC)),3))
+    part['crop']=(cc,meta)
+    # --- plaits for shows: a row of small knots
+    cc=[];meta=[]
+    for i in range(15):
+        k=.05+.86*i/14; a=np.array([np.interp(k,np.linspace(0,1,60),cr[:,j]) for j in range(3)]); 
+        th=np.linspace(0,np.pi,6); ph=np.linspace(0,2*np.pi,9); q=np.array([[np.sin(t)*np.cos(f)*(.022+.004*np.cos(f*3+t*5)),np.cos(t)*.024,np.sin(t)*np.sin(f)*.019] for t in th for f in ph])*sz+a+np.array([.012,.004,0])*sz; cc.append(q); meta.append((k,-1,(5,8)))
+    part['plaits']=(cc,meta)
+    # --- forelock
+    cc=[];meta=[]; pl=cr[1]; hj=J[names.index('head')]
+    top=p[wi]; 
+    for i in range(16):
+        x0=(i%8-3.5)*.0075*sz; a=pl+np.array([x0,.004*sz,-.008*sz*(i//8)]); c=[a]; dv=np.array([x0*4+r.uniform(-.15,.25),.55,-.8]); L=.24*r.uniform(.75,1.1)*sz
+        for s in range(5):
+            dv=dv*.35+np.array([r.uniform(-.05,.14)+x0*3,-.72,-.62])*.65; dv/=np.linalg.norm(dv); q=c[-1]+dv*L/5; near=top[(np.abs(top[:,0]-q[0])<.03*sz)&(np.abs(top[:,1]-q[1])<.02*sz)&(top[:,2]<hj[2]+.02)]
+            if len(near): q[2]=min(q[2],near[:,2].min()-.006*sz*(1+(i//8)))
+            c.append(q)
+        cc.append(strip(np.array(c),np.tile([1,0,0.],(6,1)),np.array([.03,.036,.036,.034,.03,.02])*sz,0,NC,5)); meta.append((0,int(r.integers(NC)),5))
+    part['forelock']=(cc,meta)
+    # --- tail: around the dock, then hanging
+    tj=J[[names.index(f'tail{i}') for i in range(1,7)]]; end=tj[-1]+np.array([0,-.20*sz,-.005]); line_=np.concatenate([tj,[end]]); ln=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(line_,axis=0),axis=1))])
+    at=lambda s:np.array([np.interp(s,ln,line_[:,j]) for j in range(3)])
+    cc=[];meta=[]; SG=9
+    for i in range(74):
+        s0=ln[-1]*.36*(i/74)**1.1; an=i*2.39996+r.uniform(-.3,.3); L=(ln[-1]-s0)*r.uniform(.86,1.03); out_=np.array([np.sin(an),0,np.cos(an)*.8+.12]); c=[]
+        for s in range(SG+1):
+            t=s/SG; rad=(.016+.050*np.sin(np.pi*min(t*.9+.08,1))**.8*(1-.35*t))*sz*(.55+.45*((i*7)%5)/4); q=at(s0+L*t)+out_*rad; c.append(q)
+        c=np.array(c); sd=np.array([np.cos(an),0,-np.sin(an)]); cc.append(strip(c,np.tile(sd,(SG+1,1)),np.array([.03,.045,.055,.06,.062,.062,.06,.055,.048,.032])*sz,0,NC,SG)); meta.append((s0/ln[-1],int(r.integers(NC)),SG))
+    part['tail']=(cc,meta)
+    # --- feathers: the long hair round a draft horse's feet
+    cc=[];meta=[]
+    for lg in('FL','FR','HL','HR'):
+        f=J[names.index('past'+lg)]; h=J[names.index('hoof'+lg)]
+        for i in range(22):
+            an=np.pi*(-.85+1.7*(i%11)/10)+(.14 if i>10 else 0); u=np.array([np.sin(an),0,np.cos(an)]); a=f+np.array([0,(.075 if i<11 else .02)*sz,.004])+u*.034*sz; c=np.array([a+u*(.045*t+.03*t*t)*sz+np.array([0,-.155*t*sz,-.045*t*t*sz]) for t in np.linspace(0,1,5)]); cc.append(strip(c,np.tile([np.cos(an),0,-np.sin(an)],(5,1)),np.array([.03,.042,.05,.052,.04])*sz,0,NC,4)); meta.append((lg,int(r.integers(NC)),4))
+    part['feather']=(cc,meta)
+    # --- eyes: a ball in each socket
+    cc=[];meta=[]
+    for q in(-1,1):
+        # the socket is a hole: the middle of its rim
+        rim=EYE[q]; c0=p[rim].mean(0); nn=out['n'][rim].mean(0); nn/=np.linalg.norm(nn); R_=.0265*sz*o['head']; c=c0-nn*R_*.80; sp=[]
+        for th in np.linspace(0,np.pi,13):
+            for ph in np.linspace(0,2*np.pi,21):
+                lo=np.array([np.sin(th)*np.cos(ph),np.sin(th)*np.sin(ph),np.cos(th)]); t1=np.cross([0,1,0],nn); t1/=np.linalg.norm(t1); t2=np.cross(nn,t1); sp.append(c+(t1*lo[0]+t2*lo[1]+nn*lo[2])*R_)
+        cc.append(np.array(sp)); meta.append((0,-1,(12,20)))
+    part['eye']=(cc,meta)
+    out['part']=part; return out
+# the rims of the eye holes: open edges of the skin near the eyes
+from collections import Counter
+ec=Counter(tuple(sorted(e)) for t in inv[T] for e in((t[0],t[1]),(t[1],t[2]),(t[2],t[0]))); rimv=np.unique([i for e,c in ec.items() if c==1 for i in e]); EYE={}
+for q in(-1,1):
+    r_=rimv[np.linalg.norm(P[rimv]-np.array([q*.085,1.652,-.925]),axis=1)<.05]; EYE[q]=wi[r_]; print('eye rim',q,len(r_),P[r_].mean(0).round(3) if len(r_) else None)
+if min(len(EYE[-1]),len(EYE[1]))<4:
+    for q in(-1,1): EYE[q]=wi[np.argsort(np.linalg.norm(P-np.array([q*.10,1.652,-.925]),axis=1))[:14]]
+built={k:build(k) for k in TYPES}
+# ---------------------------------------------------------------- lay everything end to end
+tn=list(TYPES); head={'bones':[{'n':n,'p':p} for n,p in zip(names,par)],'types':tn,'joints':{k:np.round(built[k]['J'],5).tolist() for k in tn},'parts':{}}
+Vs={k:[built[k]['p']] for k in tn}; Ns={k:[built[k]['n']] for k in tn}; UVs=[UV]; BI=[bi]; BW=[bw_]; IX=[T.ravel()]; REST=[B]; EXTRA=[np.zeros((len(B),2))]; cnt=len(B); head['parts']['body']=[0,len(T)*3,0,len(B)]; ip=len(T)*3
+skin=cKDTree(built['warm']['p'])
+for pn in built['warm']['part']:
+    i0=ip; v0=cnt
+    for ci,meta in enumerate(built['warm']['part'][pn][1]):
+        n_=None; k,col,sg=meta
+        if col>=0: uv=strip_uv(col,NC,sg); tr=strip_tr(sg)
+        else: a,b=sg; uv=np.array([(j/b,i/a) for i in range(a+1) for j in range(b+1)]); tr=np.array([t for i in range(a) for j in range(b) for t in((i*(b+1)+j,(i+1)*(b+1)+j,i*(b+1)+j+1),(i*(b+1)+j+1,(i+1)*(b+1)+j,(i+1)*(b+1)+j+1))])
+        for t_ in tn:
+            q=built[t_]['part'][pn][0][ci]; Vs[t_].append(q)
+            if pn=='eye' or pn=='plaits': c=q.mean(0); nn=q-c
+            elif pn=='tail': c=q.reshape(-1,2,3).mean(1); ax=np.stack([np.interp(c[:,1],[-9,9],[0,0])*0,c[:,1],np.full(len(c),0)],1); J=built[t_]['J']; lz=np.interp(-c[:,1],-J[[names.index(f'tail{i}') for i in range(1,7)],1],J[[names.index(f'tail{i}') for i in range(1,7)],2]); nn=np.repeat(np.stack([c[:,0],np.full(len(c),.01),c[:,2]-lz],1),2,0)
+            elif pn=='feather': J=built[t_]['J'][names.index('past'+k)]; nn=q-J; nn[:,1]=.01
+            elif pn=='forelock': nn=np.tile([0,.55,-.83],(len(q),1))
+            elif pn=='crop': nn=np.tile([.3,.8,0],(len(q),1))
+            else: nn=np.stack([np.sign(q[:,0])*1.0,np.full(len(q),.45),np.full(len(q),-.1)],1)
+            Ns[t_].append(nn/(np.linalg.norm(nn,axis=1)[:,None]+1e-9))
+        nv=len(built['warm']['part'][pn][0][ci]); UVs.append(uv); IX.append((tr+cnt).ravel()); REST.append(built['warm']['part'][pn][0][ci]); EXTRA.append(np.tile([R.random(),{'eye':0,'mane':1,'crop':2,'plaits':3,'forelock':4,'tail':5,'feather':6}[pn]],(nv,1)))
+        if pn=='eye' or pn=='forelock': b_=np.tile([hi_,0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
+        elif pn=='tail':
+            q=built['warm']['part'][pn][0][ci]; ty=built['warm']['J'][[names.index(f'tail{i}') for i in range(1,7)],1]; f=np.interp(-q[:,1],-ty,np.arange(6)); lo=np.minimum(f.astype(int),4); fr=f-lo; t0=names.index('tail1'); b_=np.stack([t0+lo,t0+lo+1,0*lo,0*lo],1); w_=np.stack([1-fr,fr,0*fr,0*fr],1)
+        elif pn=='feather': b_=np.tile([names.index('past'+k),names.index('cannon'+k),0,0],(nv,1)); t=np.repeat(np.linspace(0,1,5),2); w_=np.stack([.5+.5*t,.5-.5*t,0*t,0*t],1)
+        else: root=built['warm']['part'][pn][0][ci][:2].mean(0); j=skin.query(root)[1]; b_=np.tile(bi[j],(nv,1)); w_=np.tile(bw_[j],(nv,1))
+        BI.append(b_); BW.append(w_); cnt+=nv; ip+=len(tr)*3
+    head['parts'][pn]=[i0,ip-i0,v0,cnt-v0]
+tan=tangents(built['warm']['p'],built['warm']['n']); tan=np.concatenate([tan]+[np.tile([0,-1,0,1.],(cnt-len(B),1))])
+f=open(OUT+'horse.bin','wb'); off={}
+def put(k,a,t): off[k]=[f.tell(),a.size]; f.write(np.ascontiguousarray(a).astype(t).tobytes())
+for t_ in tn: put('v_'+t_,np.concatenate(Vs[t_]),'<f4'); put('n_'+t_,np.concatenate(Ns[t_]),'<f4')
+put('uv',np.concatenate(UVs),'<f4'); put('uv2',np.concatenate(EXTRA),'<f4'); put('rest',np.concatenate(REST),'<f4'); put('tan',tan,'<f4'); put('bi',np.concatenate(BI),'<i4'); put('bw',np.concatenate(BW),'<f4'); ix=np.concatenate(IX).reshape(-1,3).copy(); ix=ix[:,::-1]      # Godot looks at faces the other way round
+put('ix',ix,'<i4'); f.close()
+head['off']=off; head['verts']=cnt; head['body_verts']=len(B); json.dump(head,open(OUT+'horse.json','w'))
+print('verts',cnt,'tris',ip//3,{k:v[1]//3 for k,v in head['parts'].items()}); 
+for k in tn: p=built[k]['p']; wz=np.abs(p[:,2]-built[k]['J'][names.index('scapL')][2]-.03)<.05; print(k,'withers',round(p[wz&(p[:,1]>.5)][:,1].max(),2),'height',round(p[:,1].max(),2),'low',round(p[:,1].min(),3))
+np.savez('/opt/raw/work/built.npz',**{k:np.concatenate(Vs[k]) for k in tn},ix=np.concatenate(IX),body=len(T)*3,**{'J_'+k:built[k]['J'] for k in tn},par=np.array(par),bi=np.concatenate(BI),bw=np.concatenate(BW))

@@ -1,0 +1,89 @@
+# Builds the installer, then installs and plays it on a real Windows machine. Runs only when asked (Actions, "Build", Run workflow).
+name: Build
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Also put it out as a release (yes or no)
+        default: "no"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get install -yqq nsis > /dev/null
+          B=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -sSfL -o g.zip $B/Godot_v4.8-stable_linux.x86_64.zip; unzip -q g.zip; sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSfL -o t.tpz $B/Godot_v4.8-stable_export_templates.tpz
+          D=~/.local/share/godot/export_templates/4.8.stable; mkdir -p $D; unzip -qj t.tpz templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe templates/linux_release.x86_64 templates/version.txt -d $D; rm g.zip t.tpz
+      - run: tools/build.sh
+      - run: tar -C build/linux -czf build/Foalsong-linux.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: build/Foalsong-Setup.exe, compression-level: 0, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: build/Foalsong-linux.tar.gz, compression-level: 0, retention-days: 5 }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: setup }
+      - uses: actions/checkout@v4
+        with: { path: repo, sparse-checkout: tools }
+      - run: cp repo/tools/serve_update.py .
+      - name: Install, play, uninstall
+        shell: pwsh
+        run: |
+          Start-Process .\Foalsong-Setup.exe -ArgumentList '/S' -Wait
+          $d = "$env:LOCALAPPDATA\Programs\Foalsong"; Get-ChildItem $d | Format-Table Name, Length
+          foreach ($s in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Foalsong.lnk", "$([Environment]::GetFolderPath('Desktop'))\Foalsong.lnk") { "shortcut $s $(Test-Path $s)" }
+          New-Item -ItemType Directory proof | Out-Null
+          $p = Start-Process "$d\Foalsong.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof" -PassThru
+          if (-not $p.WaitForExit(900000)) { "still running after 15 minutes"; $p.Kill() }
+          "exit $($p.ExitCode)"; Get-Content proof\proof.txt -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:APPDATA" -Recurse -Filter godot*.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName proof\; Get-Content $_.FullName | Select-Object -First 60 }
+          # the installed game replaces itself, both ways, from a pretend page on this computer
+          $py = Start-Process python -ArgumentList 'serve_update.py','Foalsong-Setup.exe','99.0.0','18473','20000' -PassThru -RedirectStandardOutput proof\server.txt -RedirectStandardError proof\server_err.txt; Start-Sleep 5
+          $bad = 0
+          foreach ($how in 'now','close') {
+            Set-Content "$d\LICENCES.txt" 'old'; Remove-Item "$env:APPDATA\Godot\app_userdata\Foalsong\update" -Recurse -ErrorAction SilentlyContinue
+            Start-Process "$d\Foalsong.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof","--update=$how",'--feed=http://127.0.0.1:18473/latest.json'
+            $done = $false; foreach ($i in 1..120) { Start-Sleep 5; if ((Get-Content "$d\LICENCES.txt" -TotalCount 1 -ErrorAction SilentlyContinue) -ne 'old') { $done = $true; break } }
+            Start-Sleep 15; $left = @(Get-Process Foalsong -ErrorAction SilentlyContinue).Count
+            "update $how`: went in $done after $($i * 5) s, games open afterwards $left (now: 1, close: 0), leftovers $((Get-ChildItem $d -Filter *.new).Count)" | Tee-Object proof\update.txt -Append
+            Get-Content "proof\$how.txt" -ErrorAction SilentlyContinue | Tee-Object proof\update.txt -Append
+            if (-not $done -or $left -ne $(if ($how -eq 'now') { 1 } else { 0 })) { $bad = 1 }
+            Get-Process Foalsong* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          }
+          # run by hand while a copy of the game without a window is still there: the installer ends it and goes on
+          Set-Content "$d\LICENCES.txt" 'old'
+          $h = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy' -PassThru; Start-Sleep 20; $was = -not $h.HasExited
+          $i = Start-Process .\Foalsong-Setup.exe -ArgumentList '/S' -Wait -PassThru; Start-Sleep 2; $h.Refresh()
+          $ok = $was -and $h.HasExited -and $i.ExitCode -eq 0 -and (Get-Content "$d\LICENCES.txt" -TotalCount 1) -ne 'old'
+          "over an open game: it was open $was, closed $($h.HasExited), installer said $($i.ExitCode), all well $ok" | Tee-Object proof\update.txt -Append
+          if (-not $ok) { $bad = 1 }
+          Stop-Process $py.Id -Force -ErrorAction SilentlyContinue
+          Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Foalsong.exe")"
+          if ($bad -or -not (Test-Path proof\proof.txt)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: proof, path: proof, retention-days: 5 }
+  release:
+    needs: windows
+    if: inputs.release == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
+          python3 tools/latest.py out/Foalsong-Setup.exe "$V" packaging/release-notes.md > out/latest.json; cat out/latest.json
+          gh release create "v$V" out/latest.json out/Foalsong-Setup.exe out/Foalsong-linux.tar.gz --title "Foalsong $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA" $([[ $V == 0.* ]] && echo --prerelease)

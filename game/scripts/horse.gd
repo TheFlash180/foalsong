@@ -19,7 +19,8 @@ var knots := ShaderMaterial.new()
 var eye := ShaderMaterial.new()
 var anim: HorseAnim
 var horn: MeshInstance3D
-var tack: Node3D
+var tack: Tack
+var rider: Person
 
 static func tex(n: String) -> Texture2D:
 	if not _tex.has(n): _tex[n] = load("res://assets/horse/" + n)
@@ -57,8 +58,11 @@ func setup(l: Dictionary) -> void:
 			var mi := MeshInstance3D.new(); mi.name = p; sk.add_child(mi); mi.skeleton = NodePath(".."); parts[p] = mi
 			mi.material_override = {"body": coat, "eye": eye, "tail": tailm, "plaits": knots, "feather": mane}.get(p, mane); if p in ["eye", "plaits"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parts[p].mesh = made.parts[p]; parts[p].skin = skin; parts[p].custom_aabb = AABB(Vector3(-1.4, -.6, -2.6), Vector3(2.8, 4.2, 5.2))
-	paint(); _horn(); if anim == null: anim = HorseAnim.new(self)
+	paint(); _horn()
+	if anim == null: anim = HorseAnim.new(self)
 	else: anim.reset()
+	if tack == null: tack = Tack.new(self)
+	tack.wear(l.get("tack", Tack.bare()))
 
 func paint() -> void:
 	var c := Coats.rough(look.coat); var x: Dictionary = c[6]; var young := 1.0 - smoothstep(0.0, .8, look.age); var cs: Array = range(6).map(func(i): return Color(c[i]))
@@ -105,3 +109,23 @@ func back_y(z: float) -> float:
 	var b: PackedVector2Array = made.back
 	for i in b.size() - 1: if z <= b[i + 1].x: return lerpf(b[i].y, b[i + 1].y, clampf(inverse_lerp(b[i].x, b[i + 1].x, z), 0, 1))
 	return b[-1].y
+
+## somebody sits on it, or gets off
+func mount(p: Person) -> void:
+	rider = p
+	if p == null: tack.foot = [null, null]; tack.hands = []; return
+	if p.get_parent() != self:
+		if p.get_parent(): p.get_parent().remove_child(p)
+		add_child(p)
+	p.transform = Transform3D(Basis.from_scale(Vector3.ONE * p.tall / scale.x), Vector3.ZERO); p.anim.seated = 1.0
+
+## moves horse, rider and tack together. `ride` = {fold, rise, hands (Vector2: forwards, apart)}
+func update(dt: float, acc := Vector2.ZERO) -> void:
+	anim.update(dt)
+	if rider:
+		var a := rider.anim; var inv := rider.transform.affine_inverse(); var bt: Basis = anim.gb[HorseMesh.idx.body]; var w := tack.seat(); a.seat = inv * w; a.tip = -anim.body_p; a.roll = anim.body_r
+		for i in 2: tack.foot[i] = tack.iron_at(i) if tack.on.saddle != "none" else anim.at("body", tack.hang[i])
+		a.stir_l = inv * (tack.foot[0] + bt * Vector3(0, .018, 0)); a.stir_r = inv * (tack.foot[1] + bt * Vector3(0, .018, 0))
+		var nb := anim.at("neck1", Vector3(0, back_y(J[HorseMesh.idx.neck1].z) + .10, J[HorseMesh.idx.neck1].z)); var q := (inv * w).lerp(inv * nb, .52 + a.fold * .30) + Vector3(0, .13 - a.fold * .06, 0); a.rein_l = q + Vector3(-.075, 0, 0); a.rein_r = q + Vector3(.075, 0, 0); a.fine = anim.fine; a.update(dt)
+		tack.hands = [rider.transform * (a.at("hand_l").origin + (a.at("middle_01_l").origin - a.at("hand_l").origin) * .8), rider.transform * (a.at("hand_r").origin + (a.at("middle_01_r").origin - a.at("hand_r").origin) * .8)]
+	tack.update(dt, acc)

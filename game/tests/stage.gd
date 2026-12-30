@@ -14,9 +14,10 @@ func _ready() -> void:
 			var h := Horse.new(); add_child(h); var l := Horse.fresh(); l.merge(m.get("look", {}), true); if m.has("random"): var r := RandomNumberGenerator.new(); r.seed = int(m.random); l = Horse.random(r, m.get("breed", "")); l.merge(m.get("look", {}), true)
 			h.setup(l); var s: Dictionary = {}; s.merge(v.get("set", {}), true); s.merge(m.get("set", {}), true)
 			for q in s: h.anim.set(q, Vector2(s[q][0], s[q][1]) if s[q] is Array else type_convert(s[q], typeof(h.anim.get(q))))
-			var p: Array = m.get("pos", [0, 0, 0]); h.position = Vector3(p[0], p[1], p[2]); h.rotation.y = deg_to_rad(m.get("yaw", 0.0)); for f in int(v.get("run", 1.5) * 60.0): h.anim.update(1.0 / 60.0)
+			var p: Array = m.get("pos", [0, 0, 0]); h.position = Vector3(p[0], p[1], p[2]); h.rotation.y = deg_to_rad(m.get("yaw", 0.0)); 
+			if v.has("ride") or m.has("ride"): _rider(h, m.get("ride", v.get("ride", {})))
+			for f in int(v.get("run", 1.5) * 60.0): h.update(1.0 / 60.0)
 			hs.append(h); k += 1
-			if v.has("rider"): _rider(h, v)
 		var c: Array = v.get("cam", [4, 1.6, 0]); var t: Array = v.get("at", [0, 1, 0]); cam.fov = v.get("fov", 35); cam.look_at_from_position(Vector3(c[0], c[1], c[2]), Vector3(t[0], t[1], t[2]))
 		var ps: Array[Person] = []
 		for m: Dictionary in v.get("people", []):
@@ -24,10 +25,12 @@ func _ready() -> void:
 			for s in m.get("set", {}): q.anim.set(s, Vector3(m.set[s][0], m.set[s][1], m.set[s][2]) if m.set[s] is Array else m.set[s])
 			for f in int(v.get("run", 1.0) * 60.0): q.anim.update(1.0 / 60.0)
 		for n in int(v.get("n", 1)):
-			if v.has("ph"): for h in hs: h.anim.ph = v.ph[n]; h.anim.update(.0001); h.anim.ph = v.ph[n]; h.anim.update(.0001)
+			if v.has("ph"): for h in hs: h.anim.ph = v.ph[n]; h.update(.0001); h.anim.ph = v.ph[n]; h.update(.0001)
 			for f in 3: await get_tree().process_frame
 			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [a.out, i]); i += 1
 		for h in hs: h.queue_free()
 		for h in ps: h.queue_free()
 	get_tree().quit()
-func _rider(_h: Horse, _v: Dictionary) -> void: pass
+func _rider(h: Horse, r: Dictionary) -> void:
+	var p := Person.new(); var l := Person.fresh(); l.merge(r.get("look", {}), true); add_child(p); p.setup(l); h.mount(p)
+	for s in r.get("set", {}): p.anim.set(s, r.set[s])

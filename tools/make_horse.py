@@ -219,7 +219,78 @@ def build(tn):
                 lo=np.array([np.sin(th)*np.cos(ph),np.sin(th)*np.sin(ph),np.cos(th)]); t1=np.cross([0,1,0],nn); t1/=np.linalg.norm(t1); t2=np.cross(nn,t1); sp.append(c+(t1*lo[0]+t2*lo[1]+nn*lo[2])*R_)
         cc.append(np.array(sp)); meta.append((0,-1,(12,20)))
     part['eye']=(cc,meta)
+    dress(o,p,J,sz,part)
     out['part']=part; return out
+# ---------------------------------------------------------------- tack: laid on the body of each breed by feeling for it from inside
+def rays(O_,D_,tri):
+    """outermost hit of each ray"""
+    a,b,c=tri[:,0],tri[:,1],tri[:,2]; e1=b-a;e2=c-a; best=np.full(len(O_),-1.)
+    for i in range(0,len(O_),64):
+        o=O_[i:i+64,None];d=D_[i:i+64,None]; h=np.cross(d,e2[None]); det=(e1[None]*h).sum(-1); f=1/np.where(np.abs(det)<1e-12,1e-12,det); s_=o-a[None]; u=f*(s_*h).sum(-1); q=np.cross(s_,e1[None]); v=f*(d*q).sum(-1); t=f*(e2[None]*q).sum(-1); ok=(u>=-1e-4)&(v>=-1e-4)&(u+v<=1.0002)&(t>.001); best[i:i+64]=np.where(ok,t,-1).max(1)
+    return best
+def dress(o,p,J,sz,part):
+    tri=p[T]; mid=tri.mean(1); W1=lambda q:warp(np.array([q],float),o)[0]; Zw=lambda z:W1([0,1.40,z])[2]; nn_=normals(p)
+    tor=tri[(mid[:,2]>Zw(-.42))&(mid[:,2]<Zw(.62))&(mid[:,1]>W1([0,.74,.1])[1])]; yc=lambda z:np.interp(z,[Zw(-.3),Zw(.1),Zw(.5)],[W1([0,1.10,-.3])[1],W1([0,1.08,.1])[1],W1([0,1.14,.5])[1]])
+    def lay(z,th,off):
+        z=np.asarray(z,float);th=np.asarray(th,float); sh=z.shape; z=z.ravel();th=th.ravel(); O_=np.stack([0*z,yc(z),z],1); D_=np.stack([np.sin(th),np.cos(th),0*th],1); r=rays(O_,D_,tor); r=np.where(r<0,.25*sz,r); return (O_+D_*(r[:,None]+np.asarray(off).ravel()[:,None])).reshape(sh+(3,))
+    back=lambda z:lay(z,0*np.asarray(z,float),0*np.asarray(z,float))[...,1]
+    def rim(k,n,b=.012): return np.concatenate([[0],np.linspace(b,1-b,n-1),[1]])
+    def grid(fn,a,b,flip=False):
+        u=rim(0,a);v=rim(0,b); A_,B_=np.meshgrid(u,v,indexing='ij'); e=(A_<=0)|(A_>=1)|(B_<=0)|(B_>=1); q=fn(A_,B_,e); q=q[:,::-1] if flip else q; return q.reshape(-1,3),(0,-1,(a,b))
+    def put(n,items): part[n]=([i[0] for i in items],[i[1] for i in items])
+    R_=np.pi/180
+    # the cloth under the saddle; the blanket under a western one is longer and squarer
+    def pad(z0,z1,lo,off,cut):
+        def f(u,v,e):
+            th=(v*2-1)*lo; zz=Zw(z0)+(Zw(z1)-Zw(z0))*u; fw=np.abs(v*2-1); zz=zz-cut*sz*np.sin(np.pi*np.clip(fw,0,1))*(1-u); of=np.where(e,.001,off)*sz; of=of+np.where(e,0,.010*sz*np.exp(-(th/.10)**2)*(1-u*.5)); return lay(zz,th,of)
+        return grid(f,18,34)
+    put('pad',[pad(-.115,.37,66*R_,.011,.030)]); put('blanket',[pad(-.13,.47,62*R_,.013,.0)])
+    # the seat: up at the pommel, a dip to sit in, up again behind
+    def seat(z0,z1,h,wd,dr,skirt):
+        def f(u,v,e):
+            zz=Zw(z0)+(Zw(z1)-Zw(z0))*u; x=v*2-1; hw=np.interp(u,wd[0],wd[1])*sz; hh=np.interp(u,h[0],h[1]); hh=hh*sz; round_=1-(1-np.clip(np.minimum(u,1-u)/.06,0,1))**2; ax=np.abs(x)
+            by=back(zz); y=by+hh*(.55+.45*round_)-hw*dr*ax**2.4-np.where(ax>.92,skirt*sz,0); X_=x*hw*(.70+.30*np.clip(np.minimum(u,1-u)/.10,0,1)**.5); q=np.stack([X_,y,zz],-1)
+            s_=lay(zz,np.arctan2(np.abs(X_),np.maximum(y-yc(zz),.05))*np.sign(x+1e-9),0*zz+.010*sz); inside=(np.hypot(q[...,0],q[...,1]-yc(zz))<np.hypot(s_[...,0],s_[...,1]-yc(zz))); q=np.where(inside[...,None],s_,q); q=np.where(e[...,None],np.minimum(q,s_*[1e9,1,1e9]) if False else np.stack([q[...,0],np.minimum(q[...,1],q[...,1]-.012*sz),q[...,2]],-1),q); return q
+        return grid(f,26,20)
+    put('seat',[seat(-.085,.345,([0,.05,.18,.42,.66,.86,.96,1],[.050,.066,.066,.052,.058,.096,.108,.085]),([0,.12,.3,.55,.8,1],[.085,.085,.092,.135,.175,.150]),.52,.004)])
+    put('wseat',[seat(-.085,.385,([0,.05,.14,.24,.45,.70,.88,.97,1],[.070,.092,.092,.074,.060,.066,.128,.150,.125]),([0,.12,.3,.55,.8,1],[.115,.105,.110,.150,.190,.180]),.50,.004)])
+    hz=Zw(-.055); hy=back(np.array([hz]))[0]+.085*sz; horn=[np.array([0,hy+h_*sz,hz-g_*sz]) for h_,g_ in[(0,0),(.03,.006),(.055,.014),(.066,.020),(.074,.022),(.082,.024),(.084,.0245)]]; hp,_,_=tube(horn,np.array([.026,.017,.015,.026,.031,.026,.002])*sz,10); part['whorn']=([hp.reshape(7,11,3)[:, ::-1].reshape(-1,3)],[(0,-1,(6,10))])
+    # flaps, girth
+    def flap(sd,za,zb,t0,t1,fwd,off,w0,w1):
+        def f(u,v,e):
+            th=(t0+(t1-t0)*u)*R_; c=(Zw(za)+Zw(zb))/2-fwd*sz*np.sin(np.pi*.5*np.clip(u*1.25,0,1)); hw=(Zw(zb)-Zw(za))/2*np.interp(u,[0,.35,.8,.93,1],[w0,1,w1,w1*.82,w1*.55]); return lay(c+(v*2-1)*hw,sd*th,np.where(e,.002,off)*sz)
+        return grid(f,14,12,flip=sd<0)
+    put('flap',[flap(sd,-.10,.20,14,88,.045,.024,.9,.86) for sd in(1,-1)]); put('skirt',[flap(sd,-.12,.43,16,58,.0,.024,1,1) for sd in(1,-1)]+[flap(sd,-.02,.15,40,112,.01,.032,.7,1.0) for sd in(1,-1)])
+    def girth(u,v,e): return lay(Zw(-.035)+(v-.5)*.085*sz-.02*sz*np.sin(np.pi*u),(62+(360-124)*u)*R_,np.where((v<=0)|(v>=1),.001,.010)*sz)
+    put('girth',[grid(girth,40,4,True)])
+    # --- the bridle: on the head, felt for from a line down its middle
+    hb=J[names.index('head')]; ha=W1([0,1.72,-.76]); hm=W1([0,1.38,-1.12]); ax_=hm-ha; hl=np.linalg.norm(ax_); ax_/=hl; upv=np.array([0,-ax_[2],ax_[1]]); upv=upv*np.sign(-upv[2]); k=hl/.495; eidx=[i for i,n in enumerate(names) if n.startswith('ear')]; noear=~np.isin(bi[T[:,0],0],eidx)
+    hd_=tri[noear&(((mid-ha)@ax_)>-.13*k)&(mid[:,1]>W1([0,1.18,-.9])[1])&(mid[:,2]<W1([0,1.6,-.52])[2])]
+    def hit(t,a,off): # t along the head, a round it: 0 the forehead, 90 its right side, 180 the throat
+        t=np.asarray(t,float);a=np.asarray(a,float)*R_; O_=ha+np.outer(t*hl,ax_)-upv*.045*k; D_=np.outer(np.cos(a),upv)+np.outer(np.sin(a),[1.,0,0]); r=rays(O_,D_,hd_); r=np.where(r<0,.09*k,np.minimum(r,.17*k)); r=np.convolve(np.pad(r,2,'edge'),np.ones(5)/5,'valid'); return O_+D_*(r+off*k)[:,None],D_
+    def band(ts,as_,wd,n=26,off=.004,close=False):
+        q=np.linspace(0,1,n+1); kk=np.linspace(0,1,len(ts)); c,d=hit(np.interp(q,kk,ts),np.interp(q,kk,as_),off); g=np.gradient(c,axis=0)
+        if close: g[0]=g[-1]=c[1]-c[-2]
+        g/=np.linalg.norm(g,axis=1)[:,None]; s_=np.cross(g,d); s_/=np.linalg.norm(s_,axis=1)[:,None]; w=wd*k/2; nn=np.cross(s_,g); nn*=np.sign((nn*d).sum(1))[:,None]; rows=np.stack([c-s_*w-nn*.004*k,c-s_*w*.86,c,c+s_*w*.86,c+s_*w-nn*.004*k],1); rows[:,2]+=nn*.0015*k; return rows.reshape(-1,3),(0,-1,(n,4))
+    CT,CA=.70,97
+    put('nose',[band([.43,.44,.43],[0,180,360],.030,40,.005,True)]); put('brow',[band([.115,.095,.115],[-88,0,88],.022,20,.006)])
+    put('cheek',[band([-.045,-.03,.03,.12,.28,.45,.60,CT],[sd*x for x in(0,30,62,80,88,90,94,CA)],.017,34,.006) for sd in(1,-1)])
+    put('throat',[band([-.03,.02,.12,.20,.12,.02,-.03],[-62,-85,-125,-180,-235,-275,-298],.014,34,.007)])
+    bitc,bd=hit(np.array([CT]*5),np.array([CA]*5),.006); bitc=bitc[2]; rings=[]
+    for sd in(1,-1):
+        c=bitc*[sd,1,1]; th=np.linspace(0,2*np.pi,17); path=[c+np.array([sd*.004*k,0,0])+(np.cos(t)*ax_+np.sin(t)*upv)*.028*k for t in th]; q=[]
+        for i,t in enumerate(th):
+            rr=(np.cos(t)*ax_+np.sin(t)*upv); q.append([path[i]+(rr*np.cos(f)+np.array([1.,0,0])*np.sin(f))*.0045*k for f in np.linspace(0,2*np.pi,7)])
+        rings.append((np.array(q).reshape(-1,3),(0,-1,(16,6))))
+    put('bit',rings)
+    # --- wraps and boots round the four cannons
+    wr=[]
+    for lg in('FL','FR','HL','HR'):
+        t0=J[names.index('cannon'+lg)]; b0=J[names.index('past'+lg)]; sel=tri[(np.linalg.norm(mid[:,[0,2]]-((t0+b0)/2)[[0,2]],axis=1)<.13*sz)&(mid[:,1]<t0[1]+.05*sz)&(np.sign(mid[:,0])==np.sign(t0[0]))]; n=14; m=16; u=np.concatenate([[.10],np.linspace(.11,.99,n-1),[1.0]]); O_=np.repeat(t0+(b0-t0)*u[:,None],m+1,0); an=np.tile(np.linspace(0,2*np.pi,m+1),n+1); D_=np.stack([np.sin(an),0*an,np.cos(an)],1); r=rays(O_,D_,sel); r=np.where(r<0,.03*sz,r); e=np.repeat((u<=.10)|(u>=1.0),m+1); r=np.minimum(r,.062*sz); wr.append(((O_+D_*(r+np.where(e,.0,.0065)*sz)[:,None]).reshape(n+1,m+1,3)[:,::-1].reshape(-1,3),(lg,-1,(n,m))))
+    part['wrap']=([w[0] for w in wr],[w[1] for w in wr])
+TACK=['pad','blanket','seat','wseat','whorn','flap','skirt','girth','nose','brow','cheek','throat','bit','wrap']
+def gridn(q,a,b):
+    g=q.reshape(a+1,b+1,3); n=np.cross(np.gradient(g,axis=0),np.gradient(g,axis=1)); return (n/(np.linalg.norm(n,axis=-1)[...,None]+1e-12)).reshape(-1,3)
 # the rims of the eye holes: open edges of the skin near the eyes
 from collections import Counter
 ec=Counter(tuple(sorted(e)) for t in inv[T] for e in((t[0],t[1]),(t[1],t[2]),(t[2],t[0]))); rimv=np.unique([i for e,c in ec.items() if c==1 for i in e]); EYE={}
@@ -240,15 +311,26 @@ for pn in built['warm']['part']:
         else: a,b=sg; uv=np.array([(j/b,i/a) for i in range(a+1) for j in range(b+1)]); tr=np.array([t for i in range(a) for j in range(b) for t in((i*(b+1)+j,(i+1)*(b+1)+j,i*(b+1)+j+1),(i*(b+1)+j+1,(i+1)*(b+1)+j,(i+1)*(b+1)+j+1))])
         for t_ in tn:
             q=built[t_]['part'][pn][0][ci]; Vs[t_].append(q)
-            if pn=='eye' or pn=='plaits': c=q.mean(0); nn=q-c
+            if pn in TACK:
+                nn=gridn(q,*sg)
+                if t_==tn[0]:
+                    ref=q-(q.mean(0) if pn in('whorn','bit') else np.stack([0*q[:,0],np.full(len(q),built[t_]['J'][names.index('body')][1]-.25),q[:,2]],1) if pn in('pad','blanket','seat','wseat','flap','skirt','girth') else np.stack([0*q[:,0],np.interp(q[:,2],[-1.3,-.6],[1.3,1.75]),q[:,2]],1) if pn!='wrap' else np.stack([np.full(len(q),q[:,0].mean()),q[:,1],np.full(len(q),q[:,2].mean())],1)); sgn=np.sign((nn*ref).sum())
+                nn=nn*sgn
+            elif pn=='eye' or pn=='plaits': c=q.mean(0); nn=q-c
             elif pn=='tail': c=q.reshape(-1,2,3).mean(1); ax=np.stack([np.interp(c[:,1],[-9,9],[0,0])*0,c[:,1],np.full(len(c),0)],1); J=built[t_]['J']; lz=np.interp(-c[:,1],-J[[names.index(f'tail{i}') for i in range(1,7)],1],J[[names.index(f'tail{i}') for i in range(1,7)],2]); nn=np.repeat(np.stack([c[:,0],np.full(len(c),.01),c[:,2]-lz],1),2,0)
             elif pn=='feather': J=built[t_]['J'][names.index('past'+k)]; nn=q-J; nn[:,1]=.01
             elif pn=='forelock': nn=np.tile([0,.55,-.83],(len(q),1))
             elif pn=='crop': nn=np.tile([.3,.8,0],(len(q),1))
             else: nn=np.stack([np.sign(q[:,0])*1.0,np.full(len(q),.45),np.full(len(q),-.1)],1)
             Ns[t_].append(nn/(np.linalg.norm(nn,axis=1)[:,None]+1e-9))
-        nv=len(built['warm']['part'][pn][0][ci]); UVs.append(uv); IX.append((tr+cnt).ravel()); REST.append(built['warm']['part'][pn][0][ci]); EXTRA.append(np.tile([R.random(),{'eye':0,'mane':1,'crop':2,'plaits':3,'forelock':4,'tail':5,'feather':6}[pn]],(nv,1)))
-        if pn=='eye' or pn=='forelock': b_=np.tile([hi_,0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
+        nv=len(built['warm']['part'][pn][0][ci]); UVs.append(uv); IX.append((tr+cnt).ravel()); REST.append(built['warm']['part'][pn][0][ci]); EXTRA.append(np.tile([R.random(),{'eye':0,'mane':1,'crop':2,'plaits':3,'forelock':4,'tail':5,'feather':6}.get(pn,10+TACK.index(pn) if pn in TACK else 0)],(nv,1)))
+        if pn in TACK:
+            if sgn<0: IX[-1]=IX[-1].reshape(-1,3)[:,::-1].ravel()
+            q=built['warm']['part'][pn][0][ci]; j=skin.query(q)[1]; b_=bi[j]; w_=bw_[j]; bo=names.index('body')
+            if pn in('nose','brow','cheek','throat','bit'): b_=np.tile([hi_,0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
+            if pn in('seat','wseat','whorn'): b_=np.tile([bo,0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
+            if pn=='wrap': b_=np.tile([names.index('cannon'+k),0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
+        elif pn=='eye' or pn=='forelock': b_=np.tile([hi_,0,0,0],(nv,1)); w_=np.tile([1.,0,0,0],(nv,1))
         elif pn=='tail':
             q=built['warm']['part'][pn][0][ci]; ty=built['warm']['J'][[names.index(f'tail{i}') for i in range(1,7)],1]; f=np.interp(-q[:,1],-ty,np.arange(6)); lo=np.minimum(f.astype(int),4); fr=f-lo; t0=names.index('tail1'); b_=np.stack([t0+lo,t0+lo+1,0*lo,0*lo],1); w_=np.stack([1-fr,fr,0*fr,0*fr],1)
         elif pn=='feather': b_=np.tile([names.index('past'+k),names.index('cannon'+k),0,0],(nv,1)); t=np.repeat(np.linspace(0,1,5),2); w_=np.stack([.5+.5*t,.5-.5*t,0*t,0*t],1)

@@ -152,6 +152,11 @@ class Marks extends Control:
 	func _draw() -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam == null: return
+		if hud.has_meta("dust"):      # what still wants brushing
+			var k0 := size.x / maxf(get_viewport_rect().size.x, 1.0); var beat := .5 + .5 * sin(Time.get_ticks_msec() * .004)
+			for d: Array in hud.get_meta("dust"):
+				if d[1] > 0.0: var s0 := cam.unproject_position(d[0]) * k0; draw_circle(s0, 15.0 + beat * 3.0, Color(Ui.GOLD, .16 * d[1])); draw_arc(s0, 15.0 + beat * 3.0, -PI * .5, -PI * .5 + TAU * d[1], 28, Color(Ui.GOLD, .85), 2.5, true)
+			return
 		for m: Dictionary in hud.main.goals():
 			var at: Vector3 = m.at; var d := cam.global_position.distance_to(at); var a := clampf((d - 9.0) / 12.0, 0, 1) * .85
 			if a <= .01: continue

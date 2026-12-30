@@ -165,7 +165,7 @@ def build(tn):
     for lay,(n,ln,wd,lift,ou) in enumerate([(30,.30,.075,.75,.010),(30,.29,.070,1.0,.018),(26,.24,.06,1.3,.027)]):
         for i in range(n):
             k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); l=ln*tap*r.uniform(.88,1.12); cc.append(fall(k,1,l,wd*r.uniform(.85,1.2),lift,ou,r.uniform(-.05,.22),0,0)); meta.append((k,int(r.integers(NC)),SEG))
-    for i in range(9): k=(i+.5)/9; cc.append(fall(k,-1,.13*r.uniform(.8,1.2),.05,1.2,.012,.1,0,0)); meta.append((k,int(r.integers(NC)),SEG))
+    for i in range(40): k=.02+.96*(i+r.uniform(.2,.8))/40; cc.append(fall(k,-1,.105*(.7+.3*np.sin(np.pi*k))*r.uniform(.7,1.25),.062,.55,.004,r.uniform(-.1,.3),0,0)); meta.append((k,int(r.integers(NC)),SEG))      # the crest seen from the other side
     part['mane']=(cc,meta)
     # --- a standing mane: foals and hogged horses. It stands up along the crest
     cc=[];meta=[]

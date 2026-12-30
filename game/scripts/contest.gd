@@ -133,7 +133,7 @@ func finish(gone := false) -> void:
 	phase = "done"; band.visible = false; pl.frozen = true; main.cam.tight = .3; call("_judge") if not gone else null; if gone: medal = 0; lines = [["Out of time", ""]]
 	Sound.play("bell", Vector3.INF, -2.0); var won := 0; var old: int = Game.medal(kind, level)
 	if medal > 0:
-		Sound.play("cheer", Vector3.INF, 2.0); Fx.burst("confetti", s.position + Vector3(0, 3.5, 0)); pl.who.anim.cheer = 1.0; won = int(PRIZE[level] * [0, .45, .7, 1.0][medal]); if old >= medal: won = int(won * .35)
+		Sound.sting("win"); Sound.play("cheer", Vector3.INF, 0.0); Fx.burst("confetti", s.position + Vector3(0, 3.5, 0)); pl.who.anim.cheer = 1.0; won = int(PRIZE[level] * [0, .45, .7, 1.0][medal]); if old >= medal: won = int(won * .35)
 		if not practice: Game.earn(won)
 	else: Sound.play("clap", Vector3.INF, -3.0); won = 5; Game.earn(5)
 	var bk := "%s%d" % [kind, level]; var v: float = time if K.sort in ["time", "rank"] else score if K.sort == "score" else faults * 1000.0 + time; var b: float = Game.S.best.get(bk, -1.0); if not gone and (b < 0.0 or (v < b if K.sort != "score" else v > b)): Game.S.best[bk] = snappedf(v, .01); best_new = b >= 0.0
@@ -326,11 +326,11 @@ func _make_barrels() -> void:
 	for q in 3: var n := barrel(C + B[q], Hurdle.LOOKS[q][0]); steps.append({"t": "round", "at": C + B[q], "node": n, "turn": 1.0 if q == 0 else -1.0, "need": 4.4})
 	gate(C + Vector2(-34, 0), Vector2(-1, 0), 7.0)
 func _make_poles() -> void:
-	limit = [33.0, 29.0, 26.5, 24.6, 23.2][level]; var P := []; for q in 6: P.append([C + Vector2(-16 + q * 7.4, 0), post(C + Vector2(-16 + q * 7.4, 0), q)])
-	ready_at = [C + Vector2(-42, 5), -PI * .5]; gate(C + Vector2(-34, 5), Vector2(1, 0), 6.0, "", false); steps.append({"t": "gate", "at": C + Vector2(26, 5), "dir": Vector2(1, 0), "half": 7.0})
+	limit = [33.0, 29.0, 26.5, 24.6, 23.2][level]; var P := []; for q in 6: P.append([C + Vector2(-20 + q * 8.4, 0), post(C + Vector2(-20 + q * 8.4, 0), q)])
+	ready_at = [C + Vector2(-42, 5), -PI * .5]; gate(C + Vector2(-34, 5), Vector2(1, 0), 6.0, "", false); steps.append({"t": "gate", "at": C + Vector2(27, 5), "dir": Vector2(1, 0), "half": 7.0})
 	for q in 6: steps.append({"t": "weave", "at": P[5 - q][0], "node": P[5 - q][1], "dir": Vector2(-1, 0), "side": 1.0 if q % 2 == 0 else -1.0})
-	for q in 6: steps.append({"t": "weave", "at": P[q][0], "node": P[q][1], "dir": Vector2(1, 0), "side": 1.0 if q % 2 == 0 else -1.0})
-	steps.append({"t": "gate", "at": C + Vector2(26, 4), "dir": Vector2(1, 0), "half": 9.0}); gate(C + Vector2(-34, 5), Vector2(-1, 0), 9.0)
+	for q in 6: steps.append({"t": "weave", "at": P[q][0], "node": P[q][1], "dir": Vector2(1, 0), "side": -1.0 if q % 2 == 0 else 1.0})
+	steps.append({"t": "gate", "at": C + Vector2(27, 4), "dir": Vector2(1, 0), "half": 9.0}); gate(C + Vector2(-34, 5), Vector2(-1, 0), 9.0)
 func _make_flags() -> void:
 	var n: int = [2, 2, 3, 3, 4][level]; limit = [36.0, 32.0, 43.0, 40.0, 50.0][level]; var A := C + Vector2(-28, 0); var B := C + Vector2(26, 0); barrel(A, Color(.23, .5, .5)); barrel(B); ready_at = [C + Vector2(-41, 3), -PI * .5]
 	for q in n:
@@ -462,7 +462,7 @@ func _race(hedges: bool) -> void:
 	var m := Make.new(); for q in n + 2: var p := oval(start_d - .6, -10.2 + q * 2.35); var o := w.places.at(p.x, p.y); m.box(o + Vector3(0, 1.2, 0), Vector3(.12, 2.4, .12), Make.PAINT, Color(.16, .32, .24))
 	var e0 := oval(start_d - .6, -10.2); var e1 := oval(start_d - .6, -10.2 + (n + 1) * 2.35); m.beam(w.places.at(e0.x, e0.y, 2.45), w.places.at(e1.x, e1.y, 2.45), .3, .3, Make.PAINT, Places.WHITE); m.done(self)
 	steps.append({"t": "run", "far": far_, "at": oval(85.0, 0.0), "up": 4.0})
-func pace_() -> float: return [10.3, 11.1, 12.0, 12.9, 13.8][level] * (.95 if kind == "chase" else 1.0) * (1.0 if far_ < 1100.0 else .985)
+func pace_() -> float: return [9.0, 9.9, 10.7, 11.4, 12.0][level] * (.95 if kind == "chase" else 1.0) * (1.0 if far_ < 1100.0 else .985)
 static func jockey(q: int) -> Dictionary: var l := Person.fresh(); var c: Color = Places.GAY[(q * 2) % 5]; l.merge({"skin": ["fair", "natural", "bronze", "deep", "east"][q % 5], "top": "shirt", "top_kind": 2 + q % 5, "top_col": c.to_html(false), "top_col2": Places.GAY[(q * 2 + 1) % 5].to_html(false), "bottom": "breeches", "bottom_col": "f4f1ea", "boots": "tallboots", "boots_col": "17120f", "hat": "helmet", "hat_col": c.darkened(.2).to_html(false), "hair": ["braid", "short", "ponytail"][q % 3]}, true); return l
 func _along(q: Steed, mem: Dictionary) -> float:
 	var d := round_(Vector2(q.position.x, q.position.z)).x; if mem.s < 0.0: mem.s = d; mem.o = wrapf(d - fposmod(start_d, LAP), -LAP * .5, LAP * .5)
@@ -479,6 +479,8 @@ func _boxed(q: Dictionary) -> bool:
 func _placing() -> void: place_ = 1; for q in rivals: if q.d > dist or q.d >= far_ and dist < far_: place_ += 1
 
 # --- a robot that rides every class (tests, films) ----------------------------------------------------
+var slow_t := 0.0
+var back_ := 0.0
 func drive_bot(dt: float) -> void:
 	var f := ctl.fake; if i >= steps.size(): f.move = Vector2.ZERO; return
 	var st: Dictionary = steps[i]; var p := Vector2(s.position.x, s.position.z); var to: Vector2 = st.get("at", p); var go := .5; var slow := 0.0; var mag := 1.0
@@ -495,7 +497,7 @@ func drive_bot(dt: float) -> void:
 			if d.length() > 9.0 and not st.has("a"):
 				to = st.at + (Vector2(st.at) - p).normalized().orthogonal() * 3.2 * st.turn; go = .7 if d.length() > 16.0 else .25; slow = .5 if d.length() < 14.0 and s.speed > 5.5 else 0.0
 			else: var a = d.angle() + .75 * st.turn; to = st.at + Vector2.from_angle(a) * 3.4; go = .1; slow = .4 if s.speed > 5.0 else 0.0
-		"weave": var e: Vector2 = Vector2(st.dir).orthogonal() * st.side; to = st.at + e * 1.75 + Vector2(st.dir) * .8; go = .35
+		"weave": var e: Vector2 = Vector2(st.dir).orthogonal() * st.side; to = st.at + e * 1.25 + Vector2(st.dir) * .6; go = .3; slow = .3 if s.speed > 5.8 else 0.0
 		"gate", "zone":
 			if st.t == "gate": to = st.at + Vector2(st.dir) * 4.0
 			go = .55 if kind == "endurance" else .8; if kind == "endurance" and s.breath < 40.0: go = .3
@@ -518,4 +520,8 @@ func drive_bot(dt: float) -> void:
 		"run":
 			var me := round_(p); to = oval(me.x + 9.0 + s.speed * .4, clampf(me.y, -9.0, 9.0) * .8 - 1.0); go = (.66 if s.breath < 35.0 + 55.0 * (1.0 - dist / far_) else 1.0); var h := Hurdle.ahead(s, 14.0)
 			if h and not s.air: var half := s.speed * sqrt(2.0 * clampf(h.tall - .16, .34, s.scope_() - .16) / Steed.PULL) + s.speed * .1; if h.dist(s) + h.deep * .5 <= half + .2: f["jump!"] = true
+	if s.speed < .5 and mag > .4 and not s.air: slow_t += dt
+	else: slow_t = maxf(0.0, slow_t - dt * 2.0)
+	if slow_t > 1.6: slow_t = 0.0; back_ = 1.6
+	if back_ > 0.0: back_ -= dt; f.move = Vector2(signf(sin(time * .7)), 1).rotated(0); f.slow = 1.0; f.go = 0.0; f.erase("jump!"); return
 	var me2 := p if not K.get("foal", false) else Vector2(pl.position.x, pl.position.z); var d2 := to - me2; var want := d2.normalized() * mag if d2.length() > .3 else Vector2.ZERO; f.move = want.rotated(main.cam.yaw); f.go = go if mag > 0.0 else 0.0; f.slow = slow; if K.get("foal", false): f.go = .3 if st.t == "path" and gaits[mini(st.get("k", 0) + 1, gaits.size() - 1)] == 2 else 0.0

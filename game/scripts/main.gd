@@ -24,6 +24,7 @@ var here := ""
 
 func _ready() -> void:
 	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
+	if Game.has("shots"): RenderingServer.render_loop_enabled = false      # tests/shots.gd turns it on for each picture
 	Game.main = self; Engine.time_scale = 1.0; get_tree().paused = false; Hurdle.all.clear()
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; Game.world = w; add_child(w); w.progress.connect(func(k): boot.to(k * .7)); await w.build(Game.has("bare")); if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	pl = Player.new(w, Game.S.rider); pl.ctl = ctl; pl.main = self; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); boot.to(.75); await get_tree().process_frame
 	hud = Hud.new(self); add_child(hud); talk = Talk.new(self); add_child(talk); menu = Menu.new(self); add_child(menu); life = Life.new(self); add_child(life); await life.build(boot); tale = Tale.new(self); add_child(tale)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); boot.to(.95); place(); await get_tree().process_frame
+	if Game.has("test"): if Game.testing: print("ready ms ", Time.get_ticks_msec())
 	if Game.has("test"): boot.queue_free(); hud.black.modulate.a = 0.0; phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if DisplayServer.get_name() != "headless": await _warm(boot)
 	trouble = Trouble.new(self); add_child(trouble); title(); boot.go()

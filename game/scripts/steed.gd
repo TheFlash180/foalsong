@@ -75,12 +75,13 @@ func _move(dt: float, dir: Vector2, go: float, slow: float) -> void:
 	if stop_t > 0.0: stop_t -= dt; go = 0.0; m = 0.0
 	if rear_t > 0.0 or bow_t > 0.0: go = 0.0; m = 0.0
 	if air: _air(dt, dir, m); return
+	if back_t > 0.0 and stop_t <= 0.0: back_t -= dt; go = 0.0; slow = 1.0; m = 0.0
 	var want := want_speed(m, go, slow)
 	if slow > .15 and was < .4 and go < .1: want = -1.25 * slow if m < .35 or dir.normalized().dot(Vector2(f.x, f.z)) < -.3 else want
 	# heading
 	var rate := 0.0
 	if m > .12 and want >= 0.0:
-		var d := wrapf(atan2(-dir.x, -dir.y) - yaw, -PI, PI); var grip = (5.4 + stat.agility * .42) * (1.0 + slow * .5); var most := minf(2.7, grip / maxf(absf(speed), 1.2)); rate = clampf(d * 4.2, -most, most)
+		var d := wrapf(atan2(-dir.x, -dir.y) - yaw, -PI, PI); var grip = (6.3 + stat.agility * .50) * (1.0 + slow * .5); var most := minf(2.7, grip / maxf(absf(speed), 1.2)); rate = clampf(d * 4.2, -most, most)
 		if absf(d) > 1.2: want *= lerpf(1.0, .35, clampf((absf(d) - 1.2) / 1.4, 0, 1)); if absf(d) > 2.2 and speed < 1.0: want = minf(want, .5)
 	elif want < 0.0 and m > .12: rate = clampf(dir.x * cos(yaw) - dir.y * sin(yaw), -1, 1) * -.7
 	flat_ = lerpf(flat_, rate, 1.0 - exp(-dt * (7.0 if absf(speed) < 5.0 else 5.0)))
@@ -107,6 +108,7 @@ func _hold(x: Vector3, dt: float) -> Vector3:
 		var c: Vector3 = x + f * q[0] * s; c.y = position.y + lift; var r := w.solids.push(c, q[1] * s, 1.7)
 		if r.z > 0.0:
 			var o := Vector3(r.x - c.x, 0, r.y - c.z); x += o; var into := -o.normalized().dot(f) * signf(speed + .001)
+			if into > .5 and q[0] > 0.0 and speed > 2.4 and not air and stop_t <= 0.0 and coil <= 0.0: _balk()
 			if into > .35 and not air: speed = move_toward(speed, speed * (1.0 - into * .6), absf(speed) * dt * 9.0 + dt)
 			elif q[0] > 0.0 and absf(speed) > .5: yaw += clampf(o.x * -f.z + o.z * f.x, -.1, .1) * -.9      # slides along
 	if not ghost: for o in all:
@@ -114,6 +116,12 @@ func _hold(x: Vector3, dt: float) -> Vector3:
 		var d := Vector2(x.x - o.position.x, x.z - o.position.z); var rr := .78 * (s + o.size()); if d.length_squared() < rr * rr and d.length() > .01: var pu := d.normalized() * (rr - d.length()) * minf(1.0, dt * 6.0); x.x += pu.x; x.z += pu.y
 	if w.depth(x.x + f.x * s, x.z + f.z * s) > 1.25 and w.level(x.x + f.x * s, x.z + f.z * s) < 3.0 and w.depth(x.x + f.x * s, x.z + f.z * s) > w.depth(position.x, position.z): x.x = position.x; x.z = position.z; speed = minf(speed, .4)
 	x.x = clampf(x.x, -745, 745); x.z = clampf(x.z, -745, 745); return x
+
+## it came to a fence and nobody asked it to jump: it stops, and steps back
+var back_t := 0.0
+func _balk() -> void:
+	var o := Hurdle.ahead(self, 3.2); if o == null: return
+	stop_t = .7; back_t = 1.5; speed = 0.0; refused.emit(o); if not mute: Sound.play("snort", position + Vector3(0, 1.6, 0), 0.0); Fx.burst("dust", position + fwd(), Vector3.UP, .8, dust())
 
 func _ground(dt: float) -> void:
 	var f := fwd(); var s := size(); var a := w.level(position.x + f.x * .7 * s, position.z + f.z * .7 * s); var b := w.level(position.x - f.x * .7 * s, position.z - f.z * .7 * s); var y := (a + b) * .5

@@ -23,7 +23,7 @@ func bring(q: Dictionary) -> Steed: var s := Steed.new(w, q.look, q); s.id = q.i
 ## to its own stall
 func home(s: Steed) -> void:
 	var i = Game.S.horses.find(s.D); var l: Array = w.places.stalls.home; var st: Dictionary = l[mini(i, l.size() - 1)]; s.set_meta("stall", st); s.put(st.at, st.turn); s.busy = "stall"; s.graze = 0.0
-	if not st.has("plate"): var b := Label3D.new(); b.font = w.places.font; b.font_size = 64; b.pixel_size = .0016; b.modulate = Color(.98, .94, .84); b.outline_size = 0; b.position = st.sign; b.rotation.y = st.sign_turn + PI; st.plate = b; w.places.add_child(b)
+	if not st.has("plate"): var b := Label3D.new(); b.font = w.places.font; b.font_size = 64; b.pixel_size = .0016; b.modulate = Color(.98, .94, .84); b.outline_size = 0; b.position = st.sign; b.rotation.y = st.sign_turn; b.double_sided = false; st.plate = b; w.places.add_child(b)
 	st.plate.text = s.D.name
 func _people() -> void:
 	for q in [["gran", "Gran", w.places.at(-27.4, -21.6), -PI * .5], ["hettie", "Hettie", w.places.at(283.4, 329.2), PI * .5], ["bramble", "Mr Bramble", w.places.at(334.0, -86.0), PI], ["cressida", "Cressida", w.places.at(338.6, -88.0), PI], ["dev", "Dev", w.places.at(7.2, -13.0), PI * .5]]: var f := Folk.new(w, q[0], q[1], q[2], q[3]); add_child(f); folk[q[0]] = f; f.put(q[2], q[3])
@@ -259,7 +259,7 @@ func groom(s: Steed) -> void:
 				q[2] -= dt * fast * 2.6; if q[2] <= 0.0: Fx.burst("puff", at, nm, .5, Color(.6, .5, .4)); Sound.step("chime", spots.filter(func(x): return x[2] <= 0.0).size(), -10.0)
 		var left_ := spots.filter(func(x): return x[2] > 0.0).size(); s.D.clean = maxf(s.D.clean, lerpf(clean, 100.0, 1.0 - left_ / 9.0)); show_dirt(s); s.drive(dt, Vector2.ZERO)
 		main.hud.set_meta("dust", spots.map(func(q): var lo := Vector3(sin(q[1]) * .31 * sg, hh.back_y(clampf(q[0], -.5, .5)) - .34 + cos(q[1]) * .35, q[0]); return [hh.global_transform * lo, q[2]]))
-		main.cam.held = func(c: Camera3D, _d: float): var o := s.position + Vector3(0, 1.12 * J, 0) + hh.global_basis.z.normalized() * cz; c.fov = 50.0; var to := o + out * 2.35 + hh.global_basis.z.normalized() * .85 + Vector3(0, .55, 0); c.look_at_from_position(c.global_position.lerp(to, 1.0 - exp(-dt * 7.0)), o)
+		main.cam.held = func(c: Camera3D, _d: float): var o := s.position + Vector3(0, 1.12 * J, 0) + hh.global_basis.z.normalized() * cz; c.fov = 74.0; var to := o + out * 1.48 * J + hh.global_basis.z.normalized() * .78 + Vector3(0, .74, 0); c.look_at_from_position(c.global_position.lerp(to, 1.0 - exp(-dt * 7.0)), o)
 		if left_ == 0: end += dt
 		if end > 1.0 or main.ctl.hit("alt") or (Game.testing and t > 1.0): break
 	var got := spots.filter(func(x): return x[2] <= 0.0).size(); if Game.testing: got = 9; s.D.clean = 100.0

@@ -1,0 +1,10 @@
+# Foalsong: notes for Claude
+A free, installable horse game by TheFlash180, for one player in particular: Unicorn, who plays with a controller on a GTX 1080. Read `docs/DESIGN.md`, then `docs/STATE.md`.
+
+- **Everything must cost nothing**, and everything in it must be free to give away (`docs/ASSETS.md`).
+- **The bar:** realistic, colourful, smooth, full controller support. Don't copy another game's names, shapes or art.
+- **Every screen** works with a controller alone, and with keys and mouse.
+- **Saves:** see `scripts/game.gd` (`FRESH`). Never rename or reorder what is in it.
+- **Credit** the maker as TheFlash180, never by real name.
+- **Check each change:** `tools/lint.sh`, `tools/t.sh story 110`, `tools/t.sh classes 100 --kinds=.. --levels=..`, and look at pictures (`tools/shots.sh`). There is no graphics card or speaker on the build machine: speed, sound and feel can't be judged there. Say so.
+- **Release:** raise `config/version` in `game/project.godot`, write `packaging/release-notes.md` (newest first), run the "Build" action with release = yes. Never mark a release as a prerelease: the game looks at "latest".

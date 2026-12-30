@@ -305,6 +305,7 @@ func show_page(p: String) -> void:
 	if p == "name" and naming.is_empty() and main.phase != "make": p = "you"
 	if p in ["you", "name"] and (main.phase == "make" or p == "you"):
 		main.cam.held = L.mirror
+		if main.phase == "play" and main.pl.mode == "ride": var st: Steed = main.pl.steed; st.speed = 0.0; main.pl.get_off(); main.pl._down(1.0); L.home(st)
 		if main.phase == "play" and main.pl.mode == "foot": var q: Vector3 = w_at(-26.4, -13.4); main.pl.put(q, 0.0); main.pl.frozen = true
 	elif p == "foals": main.cam.held = L.foal_view
 	elif p == "tack": L.bring_out(); main.cam.held = L.horse_view

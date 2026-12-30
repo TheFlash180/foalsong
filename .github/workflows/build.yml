@@ -70,7 +70,7 @@ jobs:
           if (-not $ok) { $bad = 1 }
           Stop-Process $py.Id -Force -ErrorAction SilentlyContinue
           Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Foalsong.exe")"
-          if ($bad -or -not (Test-Path proof\proof.txt)) { exit 1 }
+          if ($bad -or -not (Select-String -Path proof\proof.txt -Pattern 'RESULT ok' -Quiet)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: proof, path: proof, retention-days: 5 }
@@ -86,4 +86,4 @@ jobs:
         run: |
           V=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
           python3 tools/latest.py out/Foalsong-Setup.exe "$V" packaging/release-notes.md > out/latest.json; cat out/latest.json
-          gh release create "v$V" out/latest.json out/Foalsong-Setup.exe out/Foalsong-linux.tar.gz --title "Foalsong $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA" $([[ $V == 0.* ]] && echo --prerelease)
+          gh release create "v$V" out/latest.json out/Foalsong-Setup.exe out/Foalsong-linux.tar.gz --title "Foalsong $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA"

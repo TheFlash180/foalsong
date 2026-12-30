@@ -35,7 +35,7 @@ static func level_for(type: int, card: String) -> int:
 	var num := RegEx.create_from_string("(rtx|gtx|gt|rx|arc [ab]|geforce|radeon)\\s*(\\d{3,4})").search(n); var kind := num.get_string(1) if num else ""; var v := int(num.get_string(2)) if num else 0
 	match kind:
 		"rtx": return 1 if v % 100 == 50 and v < 4000 else 3 if v % 100 == 90 or v % 100 == 80 and v > 4000 else 2
-		"gtx", "gt", "geforce": return 1 if v >= 900 and v % 100 >= 50 else 0
+		"gtx", "gt", "geforce": return 2 if v in [1070, 1080, 1660] else 1 if v >= 900 and v % 100 >= 50 else 0
 		"rx": return 3 if v >= 7900 and v < 8000 or v >= 9070 else 2 if v >= 9000 else 1 if v < 1000 or v % 1000 < 600 else 2
 		"arc a", "arc b": return 1 if v < 500 else 2
 	return 1 if has.call(["mx", "quadro", "vega", "firepro", "radeon pro", "radeon"]) else 2

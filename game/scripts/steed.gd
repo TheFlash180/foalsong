@@ -110,7 +110,15 @@ func _hold(x: Vector3, dt: float) -> Vector3:
 			var o := Vector3(r.x - c.x, 0, r.y - c.z); x += o; var into := -o.normalized().dot(f) * signf(speed + .001)
 			if into > .5 and q[0] > 0.0 and speed > 2.4 and not air and stop_t <= 0.0 and coil <= 0.0: _balk()
 			if into > .35 and not air: speed = move_toward(speed, speed * (1.0 - into * .6), absf(speed) * dt * 9.0 + dt)
+			if into > .35 and into < .995 and q[0] > 0.0 and speed > .2 and not air and stop_t <= 0.0: yaw -= clampf((o.x * -f.z + o.z * f.x) * 40.0, -1.0, 1.0) * dt * 1.6      # round a tree, not into it
 			elif q[0] > 0.0 and absf(speed) > .5: yaw += clampf(o.x * -f.z + o.z * f.x, -.1, .1) * -.9      # slides along
+	# it has eyes of its own: a tree or a post ahead is gone round, if nobody is steering hard
+	if speed > 3.0 and not air and h.look.age > .5 and absf(flat_) < 1.0 and Hurdle.ahead(self, 13.0) == null:
+		for k in [.35, .7]:
+			var c = x + f * (1.2 * s + speed * k); c.y = position.y; var r := w.solids.push(c, .55 * s, 1.7)
+			if r.z > 0.0:
+				var o := Vector2(r.x - c.x, r.y - c.z); var sd := o.x * -f.z + o.y * f.x; if o.length() > .001: yaw -= (signf(sd) if absf(sd) > .02 else 1.0) * dt * (.85 if k < .5 else .5)
+				break
 	if not ghost: for o in all:
 		if o == self or o.ghost or not o.visible: continue
 		var d := Vector2(x.x - o.position.x, x.z - o.position.z); var rr := .78 * (s + o.size()); if d.length_squared() < rr * rr and d.length() > .01: var pu := d.normalized() * (rr - d.length()) * minf(1.0, dt * 6.0); x.x += pu.x; x.z += pu.y

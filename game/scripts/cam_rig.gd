@@ -27,7 +27,7 @@ var lead := Vector3.ZERO        # looks a little ahead: the next fence
 func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; player.cam = self; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _ready() -> void: cam = Camera3D.new(); cam.far = 5000; cam.near = .06; cam.fov = fov; add_child(cam); cam.current = true; process_priority = 10; snap()
 func snap() -> void: yaw = p.heading(); pitch = -.16; dist = _far(); target = _aim(); near_ = 1.0; lead = Vector3.ZERO
-func _far() -> float: return ((4.6 + p.steed.size() * .9 + clampf(p.steed.speed / 14.0, 0, 1) * 1.3) if p.steed else 3.3) * zoom
+func _far() -> float: return ((3.7 + p.steed.size() * .9 + clampf(p.steed.speed / 14.0, 0, 1) * 1.3) if p.steed else 3.0) * zoom
 func _aim() -> Vector3: return p.at() + Vector3(0, (1.62 * p.steed.size() + .25) if p.steed else 1.32, 0)
 func _process(dt: float) -> void:
 	clock += dt; if p.w == null or p.w.water == null: return

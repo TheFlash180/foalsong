@@ -18,7 +18,7 @@ func _init(m: Node) -> void: main = m; w = Game.world; pl = m.pl
 
 func build(boot: Boot) -> void:
 	for q in Game.S.horses: bring(q); boot.to(boot.want + .02); await get_tree().process_frame
-	_people(); await get_tree().process_frame; _hens(); _visitors()
+	_people(); await get_tree().process_frame; _hens(); _visitors(); _stands()
 func bring(q: Dictionary) -> Steed: var s := Steed.new(w, q.look, q); s.id = q.id; add_child(s); herd[q.id] = s; home(s); return s
 ## to its own stall
 func home(s: Steed) -> void:
@@ -28,6 +28,12 @@ func home(s: Steed) -> void:
 func _people() -> void:
 	for q in [["gran", "Gran", w.places.at(-27.4, -21.6), -PI * .5], ["hettie", "Hettie", w.places.at(283.4, 329.2), PI * .5], ["bramble", "Mr Bramble", w.places.at(334.0, -86.0), PI], ["cressida", "Cressida", w.places.at(338.6, -88.0), PI], ["dev", "Dev", w.places.at(7.2, -13.0), PI * .5]]: var f := Folk.new(w, q[0], q[1], q[2], q[3]); add_child(f); folk[q[0]] = f; f.put(q[2], q[3])
 ## horses that belong to nobody you know: in the far paddock, and at the stud
+var crowds := {}
+func _stands() -> void:
+	for v in w.places.crowd_seats: var c := Crowd.new(w.places.crowd_seats[v], hash(v)); add_child(c); crowds[v] = c
+func crowd_cheer(at: String, much: float) -> void:
+	for v in crowds: if at in ["show", "race"]: crowds[v].want = maxf(crowds[v].want, much)
+func crowd_busy(on: bool) -> void: for c in crowds.values(): c.busy(on)
 func _visitors() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 7
 	for q in [["shire", 104.0, 142.0], ["spotted", 92.0, 130.0], ["cob", 300.0, 380.0], ["golden", 312.0, 374.0]]: var s := Steed.new(w, Horse.random(r, q[0])); add_child(s); s.put(w.places.at(q[1], q[2]), r.randf() * TAU); s.busy = "field"; s.set_meta("field", [100.0, 140.0, 40.0, 30.0] if q[2] < 200.0 else [300.0, 378.0, 28.0, 14.0]); s.mute = true
@@ -294,7 +300,7 @@ func mirror(c: Camera3D, dt: float) -> void: var o := pl.position; var k: float 
 var mk := 0.0
 
 # --- shows, foals and the tack room -------------------------------------------------------------------
-func enter(k: String, l: int, practice := false) -> void: var c = Contest.new(main, k, l); c.practice = practice; c.bot = Game.has("bot"); main.contest = c; main.add_child(c); c.begin()
+func enter(k: String, l: int, practice := false) -> void: crowd_busy(true); var c = Contest.new(main, k, l); c.practice = practice; c.bot = Game.has("bot"); main.contest = c; main.add_child(c); c.begin()
 func make_foals() -> void:
 	if foals.size(): return
 	var r := RandomNumberGenerator.new(); r.seed = 900 + int(Game.S.jobs.get("foalset", 0)) * 13; var st: Array = w.places.stalls.stud; var bs := ["larkmead", "thistle", "desert", "thoroughbred", "spotted", "cob", "golden", "stock", "shire"]; var uni: bool = str(Game.S.name).strip_edges().to_lower() == "unicorn" and not Game.S.jobs.has("unifoal")

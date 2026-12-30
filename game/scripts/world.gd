@@ -121,12 +121,12 @@ func _make_sky() -> void:
 const AIR := .8
 ## what the sky does through one day; the hours between are mixed
 const MOODS := {
-	"day": {energy = 2.05, color = Color(1.0, .95, .86), zenith = Color(.105, .27, .60), horizon = Color(.58, .73, .86), glow = Color(1.0, .85, .62), lit = Color(1.0, .98, .95), dark = Color(.50, .57, .67), cover = .50, fog = .00060, fogc = Color(.55, .67, .78), vol = .0004, stars = 0.0, moon = 0.0, amb = 1.05, exp = 1.08, sat = 1.12},
-	"gold": {energy = 2.1, color = Color(1.0, .72, .42), zenith = Color(.17, .28, .52), horizon = Color(.98, .72, .48), glow = Color(1.0, .60, .28), lit = Color(1.0, .82, .62), dark = Color(.46, .40, .50), cover = .50, fog = .00075, fogc = Color(.74, .55, .43), vol = .0012, stars = 0.0, moon = 0.0, amb = 1.0, exp = 1.12, sat = 1.12},
+	"day": {energy = 2.05, color = Color(1.0, .95, .86), zenith = Color(.105, .27, .60), horizon = Color(.58, .73, .86), glow = Color(1.0, .85, .62), lit = Color(1.0, .98, .95), dark = Color(.50, .57, .67), cover = .50, fog = .00060, fogc = Color(.55, .67, .78), vol = .0004, stars = 0.0, moon = 0.0, amb = 1.22, exp = 1.10, sat = 1.12},
+	"gold": {energy = 2.1, color = Color(1.0, .72, .42), zenith = Color(.17, .28, .52), horizon = Color(.98, .72, .48), glow = Color(1.0, .60, .28), lit = Color(1.0, .82, .62), dark = Color(.46, .40, .50), cover = .50, fog = .00075, fogc = Color(.74, .55, .43), vol = .0012, stars = 0.0, moon = 0.0, amb = 1.95, exp = 1.24, sat = 1.12},
 	"dusk": {energy = .22, color = Color(.95, .60, .55), zenith = Color(.085, .12, .30), horizon = Color(.66, .42, .46), glow = Color(.9, .42, .38), lit = Color(.78, .52, .58), dark = Color(.20, .19, .32), cover = .48, fog = .0008, fogc = Color(.38, .30, .38), vol = .0012, stars = .25, moon = 0.0, amb = 1.35, exp = 1.35, sat = 1.1},
 	"night": {energy = .46, color = Color(.62, .76, 1.0), zenith = Color(.012, .024, .066), horizon = Color(.055, .095, .17), glow = Color(.10, .15, .25), lit = Color(.19, .26, .38), dark = Color(.04, .055, .10), cover = .40, fog = .0007, fogc = Color(.05, .085, .13), vol = .0009, stars = 1.0, moon = 1.0, amb = 1.95, exp = 1.75, sat = 1.05},
 	"rain": {energy = .75, color = Color(.84, .91, 1.0), zenith = Color(.34, .41, .50), horizon = Color(.55, .61, .67), glow = Color(.4, .45, .5), lit = Color(.62, .67, .73), dark = Color(.27, .31, .37), cover = .95, fog = .0017, fogc = Color(.32, .37, .42), vol = .003, stars = 0.0, moon = 0.0, amb = 1.35, exp = 1.30, sat = 1.0}}
-const HOURS := [[0.0, "night"], [4.6, "night"], [5.6, "dusk"], [6.6, "gold"], [8.6, "day"], [15.8, "day"], [17.7, "gold"], [18.8, "dusk"], [19.9, "night"], [24.0, "night"]]
+const HOURS := [[0.0, "night"], [4.6, "night"], [5.6, "dusk"], [6.3, "gold"], [8.2, "day"], [15.8, "day"], [17.7, "gold"], [18.8, "dusk"], [19.9, "night"], [24.0, "night"]]
 var mood := {}
 var hour := 10.0
 var rain := 0.0

@@ -193,6 +193,7 @@ class Panel_ extends Control:
 			else: draw_circle(c, 11 * k, Color(.85, .86, 1.0)); draw_circle(c + Vector2(5, -3) * k, 9 * k, Color(.17, .08, .15))
 			text("Day %d   %02d:%02d" % [S.day, int(h), int(fmod(h, 1.0) * 6.0) * 10], r.position + Vector2(52, 33) * k, 23); var cc := r.position + Vector2(228 * k, 24 * k); draw_circle(cc, 11 * k, Color(.85, .60, .22)); draw_circle(cc, 8 * k, Ui.GOLD); text(str(int(round(coin))), cc + Vector2(18, 9) * k, 25, Ui.GOLD)
 			var g: String = m.goal_text(); if g != "" and Game.set_.hints: var gw := Ui.f_ui.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(22)).x; plate(Rect2(size.x - 40 - gw - 40, 96 * k, gw + 40, 38 * k), Color(.17, .08, .15, .55)); text(g, Vector2(size.x - 60 - gw, 96 * k + 27 * k), 22, Ui.PALE, Ui.f_ui)
+		if m.contest: _class(m.contest, k)
 		var pl: Player = m.pl; var s: Steed = pl.steed if pl.steed else m.near_mine()
 		need = move_toward(need, 1.0 if s else 0.0, .06); if s == null: return
 		var o := Vector2(44, size.y - 118 * k)
@@ -202,6 +203,24 @@ class Panel_ extends Control:
 			for i in 4: var x := o.x + 20 * k + i * 74 * k; var v: float = clampf(s.D[FACES[i][0]] / 100.0, 0, 1); _icon(i, Vector2(x + 8 * k, o.y + 60 * k), k, Color(FACES[i][1], 1.0 if v > .3 else .55 + .45 * sin(Time.get_ticks_msec() * .008))); draw_rect(Rect2(x + 22 * k, o.y + 57 * k, 42 * k, 6 * k), Color(1, 1, 1, .18)); draw_rect(Rect2(x + 22 * k, o.y + 57 * k, 42 * k * v, 6 * k), FACES[i][1] if v > .3 else Color(1.0, .38, .32))
 		if pl.steed and pl.mode == "ride" and (s.breath < 99.0 or m.contest):
 			var bw := 300.0 * k; var b := Rect2(size.x * .5 - bw * .5, size.y - 58 * k, bw, 9 * k); draw_style_box(Ui.box(Color(.17, .08, .15, .7), 0, 6), b.grow(4)); var v := s.breath / 100.0; draw_style_box(Ui.box(Color(1.0, .36, .3) if s.spent or v < .2 else Ui.GOLD if v < .5 else Color(.62, .86, .52), 0, 5), Rect2(b.position, Vector2(maxf(b.size.x * v, 8), b.size.y)))
+	## a class: the clock and what it stands at above, what is asked for now below it
+	func _class(c: Contest, k: float) -> void:
+		if c.phase == "build": return
+		var mid := size.x * .5; var fo := Ui.f_title; var parts := []; var sort: String = c.K.sort; var t := Ui.clock(maxf(0.0, c.time - (c.faults if sort == "time" else 0.0)))
+		match sort:
+			"low": parts = [["Faults", str(int(c.faults)), Color(1.0, .55, .5) if c.faults > 0.0 else Ui.PALE], ["Time", t, Color(1.0, .55, .5) if c.limit > 0.0 and c.time > c.limit else Ui.PALE], ["Allowed", Ui.clock(c.limit), Ui.DIM]]
+			"time": parts = [["Penalties", "%d s" % int(c.faults), Color(1.0, .55, .5) if c.faults > 0.0 else Ui.PALE], ["Time", Ui.clock(c.time), Ui.PALE], ["To win", Ui.clock(c.limit), Ui.DIM]]
+			"rank": parts = [["Place", "%d / %d" % [c.place_, c.rivals.size() + 1], Ui.GOLD if c.place_ <= 3 else Ui.PALE], ["Time", t, Ui.PALE], ["To go", "%d m" % maxi(0, int(c.far_ - c.dist)), Ui.DIM]]
+			_: parts = [["Part", "%d / %d" % [mini(c.i + 1, c.steps.size()), c.steps.size()], Ui.DIM], ["Time", t, Ui.PALE]]
+		var w := 150.0 * k; var x0 := mid - w * parts.size() * .5; plate(Rect2(x0 - 14 * k, 30, w * parts.size() + 28 * k, 78 * k))
+		for i in parts.size(): text(parts[i][0], Vector2(x0 + i * w, 30 + 25 * k), 17, Ui.DIM, Ui.f_ui, HORIZONTAL_ALIGNMENT_CENTER, w); text(parts[i][1], Vector2(x0 + i * w, 30 + 60 * k), 31, parts[i][2], fo, HORIZONTAL_ALIGNMENT_CENTER, w)
+		var y := 30 + 78 * k + 12
+		if c.text != "" and c.phase == "run":
+			var g := fo.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(32)).x; plate(Rect2(mid - g * .5 - 26 * k, y, g + 52 * k, 52 * k), Color(.17, .08, .15, .6)); var col: Color = Ui.PALE; for q in Contest.PACES.size(): if c.text == Contest.PACES[q]: col = Contest.PACE_COL[q]
+			text(c.text, Vector2(mid - g * .5, y + 37 * k), 32, col, fo); y += 58 * k
+		if c.sub != "" and c.phase == "run": var g2 := Ui.f_bold.get_string_size(c.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(23)).x; plate(Rect2(mid - g2 * .5 - 18 * k, y, g2 + 36 * k, 38 * k), Color(.17, .08, .15, .5)); text(c.sub, Vector2(mid - g2 * .5, y + 27 * k), 23, Color(.72, .95, .62) if c.sub in ["Lovely"] else Ui.PALE)
+		if c.watch.size() and hud.main.clock < c.watch[1]: var al := clampf((c.watch[1] - hud.main.clock) * 3.0, 0, 1); var s1: String = c.watch[0]; var g3 := fo.get_string_size(s1, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(46)).x; draw_string_outline(fo, Vector2(mid - g3 * .5, size.y * .33), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(46), 10, Color(.12, .05, .1, .55 * al)); text(s1, Vector2(mid - g3 * .5, size.y * .33), 46, Color(Color(1.0, .62, .56) if s1.contains("down") or s1.contains("Hit") or s1.contains("Refused") or s1.contains("Wrong") or s1.contains("Missed") or s1.contains("Through") else Ui.GOLD, al), fo)
+		if c.phase == "ready" and c.count < 3.0 and c.count > 0.0: var n := str(ceili(c.count)); var f := fposmod(c.count, 1.0); draw_string(fo, Vector2(0, size.y * .40), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, Ui.size(130 + 40 * f), Color(Ui.PALE, clampf(f * 2.0, 0, 1)))
 	func _heart(c: Vector2, r: float, col: Color) -> void:
 		var p := PackedVector2Array(); for i in 20: var a := TAU * i / 20.0; p.append(c + Vector2(16.0 * pow(sin(a), 3.0), -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a))) * r / 16.0)
 		draw_colored_polygon(p, col)

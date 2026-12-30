@@ -24,7 +24,7 @@ var here := ""
 
 func _ready() -> void:
 	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
-	if Game.has("shots"): RenderingServer.render_loop_enabled = false      # tests/shots.gd turns it on for each picture
+	if Game.has("shots"): get_viewport().disable_3d = true      # tests/shots.gd turns it on for each picture
 	Game.main = self; Engine.time_scale = 1.0; get_tree().paused = false; Hurdle.all.clear()
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; Game.world = w; add_child(w); w.progress.connect(func(k): boot.to(k * .7)); await w.build(Game.has("bare")); if Game.testing: print("world ms ", Time.get_ticks_msec() - t)

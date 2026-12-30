@@ -153,7 +153,7 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 	# grazing: the neck folds at its root and the head hangs from it
 	_child(I.neck1, Basis(Vector3.UP, ny) * rx(each * 1.15 - low * .92)); _child(I.neck2, Basis(Vector3.UP, ny) * rx(each - low * .52)); _child(I.neck3, Basis(Vector3.UP, ny) * rx(each * .85 - low * .24)); _child(I.neck4, Basis(Vector3.UP, ny) * rx(each * .6 - flex * .22 - low * .02))
 	_child(I.head, Basis(Vector3.UP, ny * .6) * rx(-each * 1.9 - flex * .42 + maxf(up, 0.0) * .1 + low * .98 - body_p * .25))
-	_child(I.jaw, rx(-mouth * .28))
+	_child(I.jaw, rx(.05 - mouth * .30))
 	if fine:
 		ear_now = ear_now.lerp(ears, 1.0 - exp(-dt * 7.0))
 		for q in 2:

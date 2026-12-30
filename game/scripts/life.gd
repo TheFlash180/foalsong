@@ -28,6 +28,16 @@ func home(s: Steed) -> void:
 func _people() -> void:
 	for q in [["gran", "Gran", w.places.at(-27.4, -21.6), -PI * .5], ["hettie", "Hettie", w.places.at(283.4, 329.2), PI * .5], ["bramble", "Mr Bramble", w.places.at(334.0, -86.0), PI], ["cressida", "Cressida", w.places.at(338.6, -88.0), PI], ["dev", "Dev", w.places.at(7.2, -13.0), PI * .5]]: var f := Folk.new(w, q[0], q[1], q[2], q[3]); add_child(f); folk[q[0]] = f; f.put(q[2], q[3])
 ## horses that belong to nobody you know: in the far paddock, and at the stud
+## the lantern: lights itself when it gets dark, and the button says otherwise
+var lamp: OmniLight3D
+var lamp_on := false
+var lamp_set := false
+func _lit() -> bool: return lamp_on if lamp_set else w.dark() > .55 and w.indoors < .5
+func _lamp(dt: float) -> void:
+	if lamp == null: lamp = OmniLight3D.new(); lamp.light_color = Color(1.0, .72, .42); lamp.omni_range = 13.0; lamp.omni_attenuation = 1.1; lamp.shadow_enabled = false; lamp.light_energy = 0.0; add_child(lamp)
+	if lamp_set and w.dark() < .2 and not lamp_on: lamp_set = false
+	lamp.light_energy = lerpf(lamp.light_energy, 1.9 + .12 * sin(main.clock * 9.0) if _lit() else 0.0, 1.0 - exp(-dt * 6.0)); lamp.visible = lamp.light_energy > .02
+	var f := Vector3(-sin(pl.heading()), 0, -cos(pl.heading())); lamp.position = pl.at() + f * (1.9 if pl.steed else .7) + f.cross(Vector3.UP) * .8 + Vector3(0, 2.1 if pl.steed else 1.5, 0)
 var crowds := {}
 func _stands() -> void:
 	for v in w.places.crowd_seats: var c := Crowd.new(w.places.crowd_seats[v], hash(v)); add_child(c); crowds[v] = c
@@ -146,6 +156,8 @@ func _near(dt: float) -> void:
 	for q in l: if main.ctl.hit(q[0]): q[2].call(); return
 	if main.ctl.hit("call") and pl.mode == "foot": whistle()
 	if main.ctl.hit("bag"): treat()
+	if main.ctl.hit("lamp"): lamp_on = not _lit(); lamp_set = true; Sound.play("ui_ok")
+	_lamp(dt)
 func mine_near() -> Steed:
 	var b: Steed = null; var bd := 2.6
 	for s: Steed in herd.values():
@@ -284,6 +296,7 @@ func sleep() -> void:
 		if "Stable hand" in S.farm or "hand" in S.farm: D.food = maxf(D.food, 85.0); D.water = maxf(D.water, 90.0); D.bed = maxf(D.bed, 85.0)
 		if D.look.age < 1.0: var was: float = D.look.age; D.look.age = minf(1.0, was + .055 + .06 * care); D.grow = D.look.age; s.h.setup(D.look); s.figure(); var n := stage(D.look.age); if n != stage(was): news.append("%s is %s now" % [D.name, {"foal": "a foal", "weanling": "a weanling", "yearling": "a yearling", "young horse": "big enough to ride", "grown": "fully grown"}[n]])
 		home(s); show_dirt(s)
+	if "oathouse" in S.farm: S.stock.hay += 5; S.stock.oats += 3; news.append("fresh hay is in")
 	Game.S.on = clampi(S.on, 0, S.horses.size() - 1) if S.horses.size() else -1; pl.put(w.places.at(-26.5, -18), -PI * .5); main.cam.snap(); w.set_time(7.0, 0.0); main.remember(); Game.dirty = true; Game.save_game(); await get_tree().create_timer(.6).timeout; Sound.play("rooster", Vector3.INF, -6.0); main.hud.fade(0.0, 1.2); pl.frozen = false; moving = false; main.hud.title("Day %d" % S.day, "    ".join(news), 2.6); main.tale.step("sleep")
 static func stage(a: float) -> String: return "foal" if a < .22 else "weanling" if a < .45 else "yearling" if a < .68 else "young horse" if a < 1.0 else "grown"
 ## to another place, by the road, in no time

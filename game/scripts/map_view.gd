@@ -22,7 +22,8 @@ func _ready() -> void:
 	draw_paper(w); var v := menu.root.size; s = (v.y - 190.0) / (R * 2.0); o = Vector2(v.x * .5 + 120.0, v.y * .5 - 28.0)
 	for k in PLACES:
 		if k == "glade" and Game.main.tale.n < 8 or k == "stud" and Game.main.tale.n < 4: continue
-		var q: Array = PLACES[k]; var b := Ui.button(q[0], func(): Game.main.life.travel(k), 25); b.set_meta("n", menu.n_); menu.n_ += 1; add_child(b); b.reset_size.call_deferred(); b.position = to(Vector2(q[1], q[2])) + Vector2(12, -24)
+		var q: Array = PLACES[k]; var b := Ui.button(q[0], func(): Game.main.life.travel(k), 25); b.set_meta("n", menu.n_); menu.n_ += 1; add_child(b); b.reset_size.call_deferred(); b.add_theme_color_override("font_color", Color(.26, .10, .16)); for st in ["font_focus_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(st, Color(.80, .10, .32))
+		b.add_theme_color_override("font_outline_color", Color(1, .97, .9, .9)); b.add_theme_constant_override("outline_size", 7); b.position = to(Vector2(q[1], q[2])) + Vector2(12, -24) + {"arena": Vector2(0, 26), "round": Vector2(4, 0)}.get(k, Vector2.ZERO)
 	var l := Ui.label("The valley", 60, Ui.PALE, 1); l.position = Vector2(80, 70); add_child(l); var t := Ui.label(Game.main.goal_text(), 26, Ui.AMBER); t.position = Vector2(80, 160); t.size.x = 330; t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(t); var h := Ui.label("Choose a place to be there by the road, a little later.", 23, Ui.DIM); h.position = Vector2(80, 330); h.size.x = 330; h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(h)
 func to(p: Vector2) -> Vector2: return o + p * s
 func mark() -> void: pass

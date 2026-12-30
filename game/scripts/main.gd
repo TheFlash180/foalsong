@@ -132,6 +132,12 @@ func goals() -> Array: return contest.goals() if contest else tale.marks() if ta
 func apply_play() -> void:
 	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.auto = o.assist; cam.shake_scale = o.shake; Game.world.env.adjustment_enabled = true; Game.world.env.adjustment_brightness = o.bright
 
+func speed_test() -> void:
+	if bench or phase != "title": return
+	bench = Bench.new(self); if Game.testing: bench.hurry = .03
+	add_child(bench); menu._build(); var ok: bool = await bench.run(); benched = bench.short if ok else []; bench.queue_free(); bench = null
+	if menu.page == "bench": menu._build()
+
 # --- a photo ------------------------------------------------------------------
 func photo(on: bool) -> void:
 	if on: menu.close(true); photo_on = true; add_child(Photo.new(self)); get_tree().paused = true

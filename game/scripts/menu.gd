@@ -381,7 +381,7 @@ class Dots extends Control:
 	func _draw() -> void: for i in 5: var c := Vector2(16 + i * 32, 15); draw_circle(c, 11, [Color(1, 1, 1, .15), Color(.76, .48, .28), Color(.80, .83, .88), Ui.GOLD][m[i]]); if m[i]: draw_circle(c, 6.5, [Color.WHITE, Color(.88, .62, .42), Color(.95, .96, 1), Color(1, .92, .66)][m[i]])
 const OPEN := {"jump": 0, "barrels": 0, "hand": 0, "trail": 0, "race": 1, "poles": 1, "dressage": 2, "cross": 2, "flags": 3, "rings": 3, "chase": 4, "reining": 5, "archery": 6, "high": 7, "endurance": 8}
 func _p_classes() -> void:
-	var v := _col(110, 84, 860); _head(v, "Today's classes"); v.add_child(Ui.label("%d rosettes, %d of them gold" % [Game.rosettes(), Game.golds()], 26, Ui.AMBER)); v.add_child(Ui.gap(6)); var s := _scroll(v, _hh() - 420)
+	var v := _col(110, 84, 860); _head(v, "Today's classes"); v.add_child(Ui.label("%d rosettes, %d of them gold" % [Game.rosettes(), Game.golds()], 26, Ui.AMBER)); v.add_child(Ui.gap(6)); var s := _scroll(v, _hh() - 500)
 	for k in OPEN: var ok: bool = Game.rosettes() >= OPEN[k]; var b := _b(s, Contest.KINDS[k].name if ok else "%s   (at %d rosettes)" % [Contest.KINDS[k].name, OPEN[k]], func(): remember.kind = k; remember["class0"] = 0; open("class"), 30); b.disabled = not ok; b.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE; _say(b, Contest.KINDS[k].say); if ok: b.add_child(Dots.new(Game.S.medals.get(k, [0, 0, 0, 0, 0])))
 	v.add_child(Ui.gap(8)); _b(v, "Back", back, 28)
 func riders(k: String) -> Array: return Game.S.horses.filter(func(q): return k == "hand" or q.look.age >= .68)

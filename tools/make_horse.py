@@ -267,13 +267,13 @@ def dress(o,p,J,sz,part):
     hb=J[names.index('head')]; ha=W1([0,1.72,-.76]); hm=W1([0,1.38,-1.12]); ax_=hm-ha; hl=np.linalg.norm(ax_); ax_/=hl; upv=np.array([0,-ax_[2],ax_[1]]); upv=upv*np.sign(-upv[2]); k=hl/.495; eidx=[i for i,n in enumerate(names) if n.startswith('ear')]; noear=~np.isin(bi[T[:,0],0],eidx)
     hd_=tri[noear&(((mid-ha)@ax_)>-.13*k)&(mid[:,1]>W1([0,1.18,-.9])[1])&(mid[:,2]<W1([0,1.6,-.52])[2])]
     def hit(t,a,off): # t along the head, a round it: 0 the forehead, 90 its right side, 180 the throat
-        t=np.asarray(t,float);a=np.asarray(a,float)*R_; O_=ha+np.outer(t*hl,ax_)-upv*.045*k; D_=np.outer(np.cos(a),upv)+np.outer(np.sin(a),[1.,0,0]); r=rays(O_,D_,hd_); r=np.where(r<0,.09*k,np.minimum(r,.17*k)); r=np.convolve(np.pad(r,2,'edge'),np.ones(5)/5,'valid'); return O_+D_*(r+off*k)[:,None],D_
+        t=np.asarray(t,float);a=np.asarray(a,float)*R_; O_=ha+np.outer(t*hl,ax_)-upv*.045*k; D_=np.outer(np.cos(a),upv)+np.outer(np.sin(a),[1.,0,0]); r=rays(O_,D_,hd_); r=np.where(r<0,.09*k,np.minimum(r,.17*k)); r=np.maximum(r,np.convolve(np.pad(r,2,'edge'),np.ones(5)/5,'valid')); r=np.maximum(r,np.convolve(np.pad(r,1,'edge'),np.ones(3)/3,'valid')); return O_+D_*(r+off*k)[:,None],D_
     def band(ts,as_,wd,n=26,off=.004,close=False):
         q=np.linspace(0,1,n+1); kk=np.linspace(0,1,len(ts)); c,d=hit(np.interp(q,kk,ts),np.interp(q,kk,as_),off); g=np.gradient(c,axis=0)
         if close: g[0]=g[-1]=c[1]-c[-2]
         g/=np.linalg.norm(g,axis=1)[:,None]; s_=np.cross(g,d); s_/=np.linalg.norm(s_,axis=1)[:,None]; w=wd*k/2; nn=np.cross(s_,g); nn*=np.sign((nn*d).sum(1))[:,None]; rows=np.stack([c-s_*w-nn*.004*k,c-s_*w*.86,c,c+s_*w*.86,c+s_*w-nn*.004*k],1); rows[:,2]+=nn*.0015*k; return rows.reshape(-1,3),(0,-1,(n,4))
     CT,CA=.70,97
-    put('nose',[band([.43,.44,.43],[0,180,360],.030,40,.005,True)]); put('brow',[band([.115,.095,.115],[-88,0,88],.022,20,.006)])
+    put('nose',[band([.43,.44,.43],[0,180,360],.030,64,.0085,True)]); put('brow',[band([.115,.095,.115],[-88,0,88],.022,40,.0095)])
     put('cheek',[band([-.045,-.03,.03,.12,.28,.45,.60,CT],[sd*x for x in(0,30,62,80,88,90,94,CA)],.017,34,.006) for sd in(1,-1)])
     put('throat',[band([-.03,.02,.12,.20,.12,.02,-.03],[-62,-85,-125,-180,-235,-275,-298],.014,34,.007)])
     bitc,bd=hit(np.array([CT]*5),np.array([CA]*5),.006); bitc=bitc[2]; rings=[]

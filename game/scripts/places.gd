@@ -168,6 +168,7 @@ func farm() -> void:
 	# about the yard
 	bales(m, at(10, -21), 0.0, 5, 2, 4); bales(m, at(15.5, -20.6), .1, 2, 1, 2); bales(m, at(41, 2), PI * .5, 3, 2, 3)
 	m.push(at(2.5, 6)); m.box(Vector3(0, .35, 0), Vector3(2.4, .7, .9), Make.STONE, Color(.60, .57, .52)); m.box(Vector3(0, .71, 0), Vector3(2.1, .02, .62), Make.GLASS, Color(.16, .26, .30)); m.pole(Vector3(-1.05, 0, -.6), Vector3(-1.05, 1.25, -.6), .06, .05, Make.METAL, Color(.18, .34, .28)); m.beam(Vector3(-1.05, 1.15, -.6), Vector3(-1.05, 1.0, -.1), .06, .06, Make.METAL, Color(.18, .34, .28)); m.pop(); w.solids.box(2.5, 6, 1.25, .5, 0.0, h - 1, h + .75)
+	_yard(m)
 	hitch(m, at(-3, -7), 0.0); hitch(m, at(-3, -12), 0.0)
 	# hens' house and garden
 	m.push(at(-12, -38), .5); m.box(Vector3(0, 1.05, 0), Vector3(2.4, 1.3, 1.7), Make.BOARD, Color(.93, .78, .42), 0.0, 0.0); for x in [-1.05, 1.05]: for z in [-.7, .7]: m.box(Vector3(x, .25, z), Vector3(.12, .6, .12), Make.WOOD, OAK)
@@ -184,6 +185,28 @@ func farm() -> void:
 	flowers_in(at(-29.6, -13, .4), .35, .35, 7, 0, 21); flowers_in(at(-29.6, -23, .4), .35, .35, 7, 0, 22); flowers_in(at(-29.2, -9.4), 1.0, 4.4, 40, 0, 23); flowers_in(at(-29.2, -26.6), 1.0, 4.4, 40, 0, 24)
 	for q in [["wooden_bucket_01", 7.2, -14.8, .0], ["wooden_crate_02", 9.0, -15.2, .0], ["metal_jug", 9.6, -4.6, .95], ["wicker_basket_01", 8.2, -4.4, .95], ["wooden_barrels_01", 6.6, -15.6, .0]]: prop(q[0], at(q[1], q[2], q[3]), q[1], .9)
 	spots.append_array([["feed", at(8, -5.4), 1.8], ["tack", at(8, -15.2), 1.9], ["home", at(-28.6, -18), 2.0], ["water", at(2.5, 6), 2.0], ["hens", at(-12, -38), 2.6], ["gate", at(-19, 205), 4.0]])
+## what makes a yard somebody's: a tree with a seat round it, flowers under the windows, a barrow left standing
+func _yard(m: Make) -> void:
+	var c := at(-10, 15); var h := c.y; var st := Color(.66, .62, .56)
+	for i in 30: var a := TAU * i / 30.0; m.box(c + Vector3(cos(a) * 4.55, .10, sin(a) * 4.55), Vector3(.92, .42, .34), Make.STONE, st.darkened(.05 * (i % 3)), -a + PI * .5)
+	for i in 6: var a := TAU * i / 6.0; var b := a + TAU / 6.0; var p := Vector3(cos(a), 0, sin(a)); var q := Vector3(cos(b), 0, sin(b)); m.beam(c + p * .95 + Vector3(0, .48, 0), c + q * .95 + Vector3(0, .48, 0), .46, .06, Make.WOOD, Color(.80, .74, .64)); m.pole(c + p * .95 + Vector3(0, -.1, 0), c + p * .95 + Vector3(0, .46, 0), .045, .045, Make.METAL, Color(.12, .13, .13))
+	for i in 9: var a := TAU * i / 9.0 + .2; flowers_in(c + Vector3(cos(a) * 3.7, .02, sin(a) * 3.7), 2.3, .75, 22, -a + PI * .5, 60 + i, .72)
+	w.solids.ring(-10, 15, 4.7, h - 1, h + .32); w.solids.ring(-10, 15, 1.2, h - 1, h + .5)
+	# flowers along the sunny side of the barn, and a few barrels sawn in half
+	for i in 5: flowers_in(at(9.2 + i * 5.4, -2.2, -.02), 5.0, 1.3, 52, 0.0, 80 + i, .82)
+	for i in 28: m.box(at(6.8 + i * .98, -.85, .04), Vector3(.93, .26, .22), Make.STONE, st.darkened(.04 * (i % 4)), .02 * (i % 3 - 1))
+	for q in [[4.2, -13.6], [4.2, -6.4], [36.0, -13.4], [36.0, -6.6], [-27.4, -14.6], [-27.4, -21.4]]:
+		var b := at(q[0], q[1]); m.pole(b, b + Vector3(0, .24, 0), .30, .36, Make.WOOD, Color(.62, .44, .28), 14, false); m.pole(b + Vector3(0, .24, 0), b + Vector3(0, .5, 0), .36, .37, Make.WOOD, Color(.62, .44, .28), 14, false); m.pole(b + Vector3(0, .40, 0), b + Vector3(0, .44, 0), .35, .35, Make.PLASTER, Color(.20, .14, .09), 14)
+		for y in [.10, .38]: m.pole(b + Vector3(0, y, 0), b + Vector3(0, y + .045, 0), .335 + y * .11, .34 + y * .11, Make.METAL, Color(.28, .27, .27), 14, false)
+		flowers_in(b + Vector3(0, .42, 0), .5, .5, 13, 0.0, int(q[0] * 7 + q[1]) + 400, .72); w.solids.ring(q[0], q[1], .36, h - 1, h + .5)
+	# stones laid before the doors
+	m.box(at(3.0, -10, .0), Vector3(5.2, .06, 6.6), Make.COBBLE, Color(.58, .54, .48)); m.box(at(36.6, -10, .0), Vector3(4.2, .06, 6.6), Make.COBBLE, Color(.58, .54, .48))
+	# a wheelbarrow of straw and a fork beside it
+	m.push(at(6.5, -19.2), 2.3); m.beam(Vector3(0, .52, -.42), Vector3(0, .46, .46), .62, .05, Make.PAINT, TEAL); for s in [-1.0, 1.0]: m.beam(Vector3(s * .33, .62, -.46), Vector3(s * .30, .60, .48), .04, .28, Make.PAINT, TEAL); m.beam(Vector3(s * .24, .50, 1.35), Vector3(s * .12, .36, -.72), .045, .05, Make.WOOD, OAK); m.beam(Vector3(s * .24, .46, .55), Vector3(s * .30, 0, .66), .04, .04, Make.METAL, Color(.2, .2, .2))
+	m.pole(Vector3(-.05, .22, -.76), Vector3(.05, .22, -.76), .22, .22, Make.PAINT, Color(.07, .07, .075), 14); m.box(Vector3(0, .68, 0), Vector3(.56, .22, .8), Make.STRAW, Color(.84, .70, .36), .1); m.box(Vector3(0, .82, .05), Vector3(.38, .16, .5), Make.STRAW, Color(.88, .74, .40), .5); m.pop(); w.solids.box(6.5, -19.2, .4, .8, 2.3, h - 1, h + .8)
+	# a cart wheel against the wall, and flags over the big door
+	m.push(at(4.95, -4.6, .62), PI * .5, -.16); for i in 16: var a := TAU * i / 16.0; var b := a + TAU / 16.0; m.beam(Vector3(cos(a), sin(a), 0) * .60, Vector3(cos(b), sin(b), 0) * .60, .07, .08, Make.WOOD, OAK); if i % 2: m.beam(Vector3.ZERO, Vector3(cos(a), sin(a), 0) * .58, .045, .045, Make.WOOD, OAK)
+	m.pop(); bunting(m, at(4.9, -16.2, 4.0), at(4.9, -10, 5.4), [ROSE, WHITE, TEAL, Color(.96, .80, .34)]); bunting(m, at(4.9, -10, 5.4), at(4.9, -3.8, 4.0), [ROSE, WHITE, TEAL, Color(.96, .80, .34)])
 func hitch(m: Make, p: Vector3, turn: float) -> void:
 	m.push(p, turn); for x in [-1.3, 1.3]: m.pole(Vector3(x, -.2, 0), Vector3(x, 1.15, 0), .08, .07, Make.WOOD, OAK)
 	m.pole(Vector3(-1.6, 1.05, 0), Vector3(1.6, 1.05, 0), .055, .055, Make.WOOD, OAK); m.pop(); w.solids.box(p.x, p.z, 1.5, .1, turn, p.y - 1, p.y + 1.2)

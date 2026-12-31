@@ -63,7 +63,7 @@ h=gf(h,.8)
 # ---------------------------------------------------------------- cover: r trodden earth, g sand, b wood, a mown
 bare=np.zeros((N,N)); 
 for k,w in RW.items(): e=noise(200,30)*.35; bare=np.maximum(bare,sm(D[k]+e,w+.9,w-.5)*(1.0 if w>2.2 else .85))
-yard=sm(rect(6,-2,58,50)+noise(60,31)*1.6,2.5,-1.5); bare=np.maximum(bare,yard*.95); 
+yard=sm(rect(6,-2,58,50)+noise(60,31)*1.6,2.5,-1.5); yard*=sm(np.hypot(X+10,Z-15),4.3,5.1); yard*=1-sm(rect(20,-2.0,27,2.6),.5,-.3); bare=np.maximum(bare,yard*.95); 
 for a in ((58,-32,5,7),(58,22,6,6),(-60,34,6,5),(300,345,56,40),(330,-70,40,26),(-378,330,60,14)): bare=np.maximum(bare,sm(rect(*a)+noise(80,32)*1.2,2,-1)*.9)
 sand=np.zeros((N,N)); SAND=[(42,66,62,38),(420,-180,94,64),(338,-160,52,40),(505,-140,24,64),(420,-82,84,48)]
 for a in SAND: sand=np.maximum(sand,sm(rect(*a),.6,-.4))

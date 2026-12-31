@@ -180,6 +180,7 @@ func trees_all() -> void:
 		var f := kn.get_noise_2d(x, z) + clampf((-z - 260.0) / 500.0, -.25, .55) + rng.randf_range(-.12, .12); var kind := 3 if f > .22 else (0 if f > .02 else (1 if f > -.16 else 0)); if rng.randf() < .05 and c.b < .8: kind = 6
 		if c.b < .1: kind = 0 if rng.randf() < .7 else 1
 		put.call(x, z, kind, rng.randf_range(.62, 1.15))
+	put.call(-10.0, 15.0, 2, .66)       # the one in the middle of the yard
 	for c in cells: for l in 2: tree_nodes.append([_multi(meshes[l][c.y], cells[c], true), l])
 	if meshes.size() > 2: for c in far: tree_nodes.append([_multi(meshes[2][c.y], far[c], false), 2])
 	tree_reach(62.0, 165.0); print("trees ", trees.size(), " cells ", cells.size())

@@ -30,7 +30,9 @@ void sky() {
 		vec3 q = d * 190.0; vec3 id = floor(q); float s = h13(id);
 		float tw = .6 + .4 * sin(t * (2.0 + s * 5.0) + s * 90.0);
 		c += vec3(.85, .92, 1.0) * smoothstep(.9965, 1.0, s) * smoothstep(.55, .0, length(fract(q) - .5)) * stars * 5.0 * tw * smoothstep(.02, .25, d.y);
-		float band = n2(d.xz / (d.y + .35) * .9) * n2(d.zx / (d.y + .35) * 2.3); c += vec3(.25, .3, .42) * band * stars * .3 * smoothstep(.0, .4, d.y);
+		float off = dot(d, normalize(vec3(.62, .42, .55))) + (n2(d.xz * .55) - .5) * .16; float dust = n2(d.xz / (d.y + .6) * .8 + .2); float band = exp(-off * off * 26.0) * (.35 + .9 * n2(d.zx / (d.y + .6) * 1.7)) * smoothstep(.75, .35, dust * exp(-off * off * 160.0));
+		c += vec3(.20, .24, .38) * band * stars * .22 * smoothstep(.0, .3, d.y);
+		vec3 q2 = d * 420.0; float s2 = h13(floor(q2)); c += vec3(.8, .88, 1.0) * smoothstep(.992, 1.0, s2) * smoothstep(.6, .0, length(fract(q2) - .5)) * stars * (.5 + 2.2 * band) * smoothstep(.02, .25, d.y);
 	}
 	if (moon > .01) { float m = smoothstep(.99962, .99972, dot(d, moon_dir)); vec3 mx = normalize(cross(moon_dir, vec3(0, 1, 0))), my = cross(mx, moon_dir); vec2 u = vec2(dot(d, mx), dot(d, my)) * 42.0; float sea = n2(u * .35 + .4); c += vec3(.95, .96, 1.0) * m * mix(.55, 1.15, smoothstep(.3, .65, sea)) * moon * 1.9 + vec3(.35, .45, .7) * pow(max(dot(d, moon_dir), 0.0), 90.0) * moon * .25; }
 	if (LIGHT0_ENABLED && moon < .5) c += LIGHT0_COLOR * smoothstep(.99985, .99996, mu) * 26.0 * (1.0 - cover * .4);

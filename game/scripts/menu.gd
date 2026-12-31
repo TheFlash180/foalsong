@@ -175,7 +175,7 @@ func _p_sure() -> void:
 
 func _p_pause() -> void:
 	var v := _col(110, _hh() * .12); _head(v, "A short rest"); var c: Contest = main.contest
-	if c: v.add_child(Ui.label(c.LEVELS[c.level] + ", " + c.K.name, 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Start this class again", func(): var k := c.kind; var l := c.level; var pr := c.practice; close(); c.leave(true); main.life.enter(k, l, pr)); _b(v, "Leave the class", func(): close(); c.leave())
+	if c: v.add_child(Ui.label(c.LEVELS[c.level] + ", " + c.K.name, 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Start this class again", func(): var k = c.kind; var l = c.level; var pr = c.practice; close(); c.leave(true); main.life.enter(k, l, pr)); _b(v, "Leave the class", func(): close(); c.leave())
 	else:
 		v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Horses and rosettes", open.bind("book")); _b(v, "Take a photo", main.photo.bind(true))
 	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
@@ -228,12 +228,12 @@ func _p_bench() -> void:
 		var t := Timer.new(); t.wait_time = .5; t.autostart = true; t.timeout.connect(func(): if main.bench: k.size.x = 620.0 * main.bench.done); bar.add_child(t); return
 	var v := _col(110, _hh() * .13, 900); _head(v, "Speed test"); var go := func(): main.speed_test()
 	if main.benched.is_empty():
-		v.add_child(Ui.label("Four views in all four qualities, then one view again and again with one thing left out. It takes about a minute and a half. Leave the game alone meanwhile.", 27, Color(Ui.PALE, .88))); v.add_child(Ui.gap(22)); _b(v, "Start", go, 36); _b(v, "Back", back); return
+		var tx := Ui.label("Four views in all four qualities. It takes about a minute and a half. Leave the game alone meanwhile.", 27, Color(Ui.PALE, .88)); tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tx.custom_minimum_size.x = 860; v.add_child(tx); v.add_child(Ui.gap(22)); _b(v, "Start", go, 36); _b(v, "Back", back); return
 	for r in main.benched: _info(v, r[0] + (" (chosen now)" if r[0] == Gfx.NAMES[main.gfx.level] else ""), "%d pictures a second, slowest 1 in 100: %d" % [r[1], roundi(1000.0 / maxf(r[2], .01))], true)
 	v.add_child(Ui.gap(16)); _say(_b(v, "Open the folder with the report", main.gauge.show_folder, 32), "The file speed_test.txt says it all in full. Send it along with what you think of the game: it is never sent by itself."); _b(v, "Once more", go, 28); _b(v, "Back", back, 28)
 
 func _p_credits() -> void:
-	var v := _col(110, 90, 1300); _head(v, "Credits"); var s := _scroll(v, _hh() - 420)
+	var v := _col(110, 90, 1300); _head(v, "Credits"); var s := _scroll(v, _hh() - 480)
 	for l in Words.CREDITS: _info(s, l[0], l[1], true)
 	v.add_child(Ui.gap(20)); _b(v, "Back", back)
 
@@ -322,7 +322,7 @@ func _r(v: Container, name_: String, k: String, vals: Array, names: Array) -> vo
 func _colours(v: Container, name_: String, k: String, l := Words.COLOURS) -> void: _r(v, name_, k, l.map(func(q): return q[1]), l.map(func(q): return q[0]))
 func have(t: Dictionary, pre: String) -> Array: return t.keys().filter(func(k): return t[k] != "" and (not Words.PRICE.has(pre + k) or Game.owns(pre + k)))
 func _p_you() -> void:
-	var v := _col(110, 90, 700); _head(v, "Who are you?" if main.phase == "make" else "Wardrobe"); _tabs(v); var s := _scroll(v, _hh() - 400 - Ui.size(60)); var R: Dictionary = Game.S.rider; close_up = 1.0 if tab < 2 else 0.0
+	var v := _col(110, 90, 700); _head(v, "Who are you?" if main.phase == "make" else "Wardrobe"); _tabs(v); var s := _scroll(v, _hh() - 470 - Ui.size(60)); var R: Dictionary = Game.S.rider; close_up = 1.0 if tab < 2 else 0.0
 	match tab:
 		0:
 			_r(s, "Skin", "skin", Person.SKINS.keys().filter(func(k): return Person.SKINS[k] != ""), Person.SKINS.values().filter(func(k): return k != "")); _amount(s, "Lighter, darker", func(): return R.tone, func(x): rider("tone", x), .7, 1.15, .05); _r(s, "Eyes", "eye", Person.EYES, ["Brown", "Light brown", "Green", "Sea green", "Blue", "Light blue", "Deep blue", "Grey", "Ice"]); _amount(s, "Freckles", func(): return R.freckles, func(x): rider("freckles", x), 0.0, 1.0); _amount(s, "Blush", func(): return R.blush, func(x): rider("blush", x), 0.0, 1.0); _amount(s, "Lipstick", func(): return R.lips, func(x): rider("lips", x), 0.0, 1.0); _colours(s, "Lip colour", "lip", Words.LIPS); _amount(s, "Height", func(): return R.height, func(x): rider("height", x), .92, 1.08, .02)
@@ -425,7 +425,7 @@ func _p_result() -> void:
 	_b(v, "Once more", _again_class.bind(c.level), 34); _b(v, "Back to the showground", _leave_class, 32)
 	if c.medal > 0: var r := Rosette.new(c.medal); body.add_child(r); r.position = Vector2(root.size.x - 620, _hh() * .2); r.scale = Vector2.ONE * 1.35
 func _again_class(l: int) -> void:
-	var c: Contest = main.contest; var k := c.kind; if l > c.level: Game.pay(Contest.FEE[l])
+	var c: Contest = main.contest; var k = c.kind; if l > c.level: Game.pay(Contest.FEE[l])
 	close(); c.leave(true); main.life.enter(k, l, false)
 func _leave_class() -> void: var c: Contest = main.contest; close(); if c: c.leave(); main.tale.after()
 
@@ -436,7 +436,7 @@ func _p_feed() -> void:
 	for k in ["hay", "oats", "mash", "herbs"]: var n: int = S[k]; var b := _b(v, Life.FEED[k][0], func(): close(); main.life.fetch(k), 34); b.disabled = n <= 0; b.focus_mode = Control.FOCUS_ALL if n > 0 else Control.FOCUS_NONE; var l := Ui.label("%d left" % n, 26, Ui.AMBER); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -22; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l); _say(b, {"hay": "Every day.", "oats": "For hard work.", "mash": "Warm, and good after a long ride.", "herbs": "A treat, and it makes friends."}[k])
 	v.add_child(Ui.gap(8)); v.add_child(Ui.label("Carrots %d, apples %d: in your pocket already" % [S.carrot, S.apple], 25, Ui.DIM)); v.add_child(Ui.gap(8)); _b(v, "Order more", func(): remember.shop_tab = 2; open("shop")); _b(v, "Back", back)
 func _p_shop() -> void:
-	var v := _col(110, 84, 880); _head(v, "Catalogue"); _tabs(v); v.add_child(Ui.label("%d coins" % Game.S.coins, 28, Ui.GOLD)); var s := _scroll(v, _hh() - 460)
+	var v := _col(110, 84, 880); _head(v, "Catalogue"); _tabs(v); v.add_child(Ui.label("%d coins" % Game.S.coins, 28, Ui.GOLD)); var s := _scroll(v, _hh() - 560)
 	if tab == 2: for k in Life.FEED: var p: int = Life.FEED[k][3]; var b := _b(s, "%s, five of them" % Life.FEED[k][0], func(): if Game.pay(p * 5): Game.S.stock[k] += 5; Sound.play("coins"); _keep(); _build.call_deferred(), 28); _tag(b, "%d" % (p * 5), Game.S.coins >= p * 5); _say(b, "You have %d." % Game.S.stock[k])
 	else:
 		for k in Words.PRICE:
@@ -456,7 +456,7 @@ func _gear(k: String, val: Variant) -> void:
 	s.D.look.tack[k] = val; s.h.look.tack = s.D.look.tack; s.h.tack.wear(s.D.look.tack); Game.dirty = true
 func _coat(k: String, val: Variant) -> void: var s: Steed = main.life.out; s.D.look[k] = val; Game.dirty = true; s.h.setup(s.D.look); if s.D.look.age >= .68: s.h.tack.wear(s.D.look.tack)
 func _p_tack() -> void:
-	var L: Life = main.life; var v := _col(110, 84, 700); _head(v, "Tack room"); _tabs(v); var s := _scroll(v, _hh() - 420); if L.out == null: _b(v, "Back", back); return
+	var L: Life = main.life; var v := _col(110, 84, 700); _head(v, "Tack room"); _tabs(v); var s := _scroll(v, _hh() - 500); if L.out == null: _b(v, "Back", back); return
 	var hs: Array = Game.S.horses; _choose(s, "Horse", range(hs.size()), hs.map(func(q): return q.name), func(): return hs.find(L.out.D), func(i): L.put_back(); L.bring_out(hs[i].id); _keep(); _build.call_deferred()); var D: Dictionary = L.out.D; var grown: bool = D.look.age >= .68
 	var g := func(k: String): return D.look.tack.get(k, Tack.fresh()[k]) if D.look.tack.saddle != "none" else Tack.fresh().merged(D.gear, true)[k]
 	var c := func(t: String, k: String, l: Array): _choose(s, t, l.map(func(q): return q[1]), l.map(func(q): return q[0]), func(): return g.call(k), func(x): _gear(k, x))
@@ -481,7 +481,7 @@ func _p_tack() -> void:
 
 # --- the horse book --------------------------------------------------------------------------------------
 func _p_book() -> void:
-	var v := _col(110, 84, 940); _head(v, "Larkmead's book"); _tabs(v); var s := _scroll(v, _hh() - 420); var S: Dictionary = Game.S
+	var v := _col(110, 84, 940); _head(v, "Larkmead's book"); _tabs(v); var s := _scroll(v, _hh() - 510); var S: Dictionary = Game.S
 	match tab:
 		0:
 			for q in S.horses:

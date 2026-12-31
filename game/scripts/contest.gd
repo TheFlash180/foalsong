@@ -64,6 +64,15 @@ var r := RandomNumberGenerator.new()
 func _init(m: Node, k: String, l: int) -> void: main = m; w = Game.world; pl = m.pl; ctl = m.ctl; kind = k; level = l; K = KINDS[k]; r.seed = hash(k) + l * 77
 func hour() -> float: return hour_
 func tune() -> String: return "race" if kind in ["race", "chase", "barrels", "poles", "flags", "cross"] else "dressage" if kind in ["dressage", "reining", "high", "hand"] else "show_ride"
+## a golden arrow over the next thing to ride to: seen over the rider's head, and from far
+var beacon: MeshInstance3D
+func _beacon(dt: float) -> void:
+	if beacon == null:
+		beacon = MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = .42; c.bottom_radius = .0; c.height = .72; c.radial_segments = 4; c.rings = 1; beacon.mesh = c; var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, .74, .20); m.emission_enabled = true; m.emission = Color(1.0, .62, .12); m.emission_energy_multiplier = .75; m.roughness = .35; m.metallic = .2; beacon.material_override = m; beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beacon); beacon.visible = false
+	var st: Dictionary = steps[i] if i < steps.size() and phase in ["ready", "run"] else {}
+	if not st.has("at") or kind in ["race", "chase", "dressage", "hand", "reining"]: beacon.visible = false; return
+	var a: Vector2 = st.at; var g: Vector3 = w.places.at(a.x, a.y, st.get("up", 2.2)); var d := g.distance_to(pl.at()); beacon.visible = d > 3.5; var k := clampf(d / 20.0, .75, 3.6)
+	var to := g + Vector3(0, .75 + k * .55 + d * .035 + .16 * sin(main.clock * 3.6), 0); beacon.position = to if beacon.position.distance_to(to) > 60.0 or not beacon.has_meta("on") else beacon.position.lerp(to, 1.0 - exp(-dt * 9.0)); beacon.set_meta("on", true); beacon.scale = Vector3.ONE * k; beacon.rotation.y += dt * 1.8
 func goals() -> Array:
 	var o := []; if phase == "done" or i >= steps.size(): return o
 	for q in 2: if i + q < steps.size() and steps[i + q].has("at") and not (q == 1 and kind in ["dressage", "reining", "hand", "rings", "archery"]): var a: Vector2 = steps[i + q].at; o.append({"at": w.places.at(a.x, a.y, steps[i + q].get("up", 2.2)), "col": Ui.GOLD if q == 0 else Color(Ui.PALE, .55), "fill": q == 0})
@@ -96,6 +105,7 @@ func leave(at_once := false) -> void:
 # --- every frame ---------------------------------------------------------------------
 func _process(dt: float) -> void:
 	if phase == "build" or main.menu.is_open() or get_tree().paused: return
+	_beacon(dt)
 	if bot and phase == "run": drive_bot(dt)
 	if phase == "ready":
 		var c0 := ceili(count); count -= dt; var c1 := ceili(count); if c1 != c0 and c1 in [1, 2, 3]: Sound.play("count", Vector3.INF, -6.0)
@@ -306,7 +316,7 @@ func _make_jump() -> void:
 	for q in n: var c: Array = COURSE[q]; var hh := h * (.88 + .12 * minf(1.0, q / 5.0)); jump(c[3], C + Vector2(c[0], c[1]), c[2], hh, hh * .8 if c[3] == "oxer" else hh * 1.1 if c[3] == "triple" else 0.0)
 	ready_at = [C + Vector2(-41, 23), -PI * .5]; var last: Array = COURSE[n - 1]; var dir := Vector2(-1, 0) if last[2] > 0 else Vector2(1, 0) if last[2] < 0 else Vector2(0, 1); gate(C + Vector2(last[0], last[1]) + dir * 12.0, dir, 5.0)
 func _make_high() -> void:
-	var h0: float = [.75, 1.0, 1.2, 1.4, 1.58][level]; score = 0.0; hour_ = 19.0; ready_at = [C + Vector2(-40, 12), -PI * .5]; steps.append({"t": "wall", "at": C + Vector2(8, 12), "n": 0, "h": h0}); _wall()
+	var h0: float = [.75, 1.0, 1.2, 1.4, 1.58][level]; score = 0.0; hour_ = 18.1; ready_at = [C + Vector2(-40, 12), -PI * .5]; steps.append({"t": "wall", "at": C + Vector2(8, 12), "n": 0, "h": h0}); _wall()
 var wall_: Hurdle
 func _wall() -> void:
 	var st: Dictionary = steps[0]; if wall_: wall_.queue_free()

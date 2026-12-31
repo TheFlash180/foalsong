@@ -31,8 +31,8 @@ float fbm2(vec2 p) { return noise2(p) * .53 + noise2(p * 2.03 + 7.1) * .27 + noi
 // the colour of living grass: control map a = how short and well kept it is
 vec3 turf(vec2 p, float kept) {
 	float m = fbm2(p * .019 + 4.0), k = noise2(p * .11), y = smoothstep(.45, .8, fbm2(p * .043 + 11.0) + g_season * .30);
-	vec3 a = mix(vec3(.050, .118, .018), vec3(.105, .172, .028), m), b = mix(vec3(.165, .180, .045), vec3(.225, .200, .070), k);
-	vec3 c = mix(a, b, y * .55 * (1.0 - kept)); return mix(c, vec3(.058, .138, .022) * mix(.9, 1.12, k), kept * .8) * mix(.88, 1.12, k);
+	vec3 a = mix(vec3(.044, .128, .016), vec3(.090, .192, .024), m), b = mix(vec3(.135, .190, .036), vec3(.200, .205, .055), k);
+	vec3 c = mix(a, b, y * .42 * (1.0 - kept)); return mix(c, vec3(.058, .138, .022) * mix(.9, 1.12, k), kept * .8) * mix(.88, 1.12, k);
 }
 vec3 wind_at(vec2 p, float t) {
 	vec2 d = vec2(.86, .5); float a = noise2(p * .018 - d * t * .55), b = noise2(p * .11 - d * t * 1.7);

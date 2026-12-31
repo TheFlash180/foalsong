@@ -168,7 +168,7 @@ func _wear(n: String, a: String, b: String, kind: int, leather: float) -> void:
 func _hat() -> void:
 	if hat: hat.get_parent().queue_free(); hat = null
 	if look.hat in ["none", "fedora"]: return
-	var h: int = idx.head; var top := 0.0; var wide := 0.0; var fr := 1.0; var ba := -1.0; var brow := V[int(info.bones[h].c)].y + .055
+	var h: int = idx.head; var top := 0.0; var wide := 0.0; var fr := 1.0; var ba := -1.0; var brow := V[int(info.bones[h].c)].y + .064
 	for i in 13380:
 		if V[i].y < brow or V[i].y > brow + .16: continue
 		top = maxf(top, V[i].y); wide = maxf(wide, absf(V[i].x)); fr = minf(fr, V[i].z); ba = maxf(ba, V[i].z)

@@ -30,7 +30,7 @@ void fragment() {
 	{ float px = max(length(dx), length(dy)), tu = mix(noise2(p * vec2(1.3, 1.5)), .5, smoothstep(.35, 1.1, px)), cl = mix(noise2(p * .31 + 3.0), .5, smoothstep(1.2, 3.5, px)), bd = noise2(p * .09 + 7.0);
 	s.c *= mix(1.0, .62 + .36 * tu + .26 * cl + .16 * bd, smoothstep(30.0, 130.0, dist) * (1.0 - kept * .7)); }
 	{ float w = 6.0, st = sin(p.x * 6.2832 / w), aa = fwidth(p.x / w); s.c *= 1.0 + .13 * kept * smoothstep(.45, .7, kept) * clamp(st * 5.0, -1.0, 1.0) * smoothstep(.7, .1, aa); }      // mown in stripes
-	if (wood > .02) { S t = melt(rd(q / 2.8, 3.0, dx / 2.8, dy / 2.8), 3.0, mid, p); t.c *= vec3(1.15, 1.08, .85); over(s, t, wood * (.55 + .7 * mac)); }
+	if (wood > .02) { S t = melt(rd(q / 2.8, 3.0, dx / 2.8, dy / 2.8), 3.0, mid, p); t.c = mix(t.c * vec3(1.0, 1.02, .80), turf(p, 0.0) * .62, .45 + .35 * mac2); over(s, t, wood * (.40 + .6 * mac)); }
 	float up = N.y, edge = (mac - .5) * .16, rag = (noise2(p * .8) + noise2(p * 2.3) * .6 - .8) * .15 * (1.0 - far);
 	float shore = smoothstep(4.75, 4.1, wp.y + mac * .5) * (1.0 - sand); if (shore > .01) { S t = melt(rd(q / 3.0, 5.0, dx / 3.0, dy / 3.0), 5.0, mid, p); t.c *= vec3(.50, .47, .40); over(s, t, shore); }
 	if (bare > .02) { S t = melt(rd(q / 3.4, 1.0, dx / 3.4, dy / 3.4), 1.0, mid * .8, p), t2 = melt(rd(q / 2.7, 5.0, dx / 2.7, dy / 2.7), 5.0, mid * .8, p); float k = smoothstep(.4, .62, mac2 + (mac - .5) * .3); t.c = mix(t.c * 1.12, t2.c * .95, k); t.n = mix(t.n, t2.n, k); t.h = mix(t.h, t2.h, k); over(s, t, bare * (.72 + .5 * mac + rag)); }

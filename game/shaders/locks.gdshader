@@ -13,7 +13,7 @@ uniform vec3 blow = vec3(0.0);
 varying vec3 r;
 void vertex() { r = CUSTOM0.xyz; float s = smoothstep(.62, .30, r.y); s *= s; VERTEX += (blow * (.7 + .5 * sin(TIME * 6.0 + r.y * 14.0)) * .10 + vec3(sin(TIME * 1.7 + r.y * 9.0), 0.0, cos(TIME * 1.3 + r.y * 7.0)) * (.002 + g_wind * .012)) * s; }
 void fragment() {
-	vec4 t = texture(tex, UV); if (hat > .5 && r.y > hat_at.y - .035) discard; if (hat > .5 && length((r - hat_at) / hat_r) < 1.0) discard;
+	vec4 t = texture(tex, UV); if (hat > .5 && (r.y > hat_at.y + .004 || (r.y > hat_at.y - .02 && length((r - hat_at) / hat_r) < .97))) discard;
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = .45; ALPHA_ANTIALIASING_EDGE = .3; ALPHA_TEXTURE_COORDINATE = UV * 1024.0;
 	vec3 d = mix(dye, ends, ends_k * smoothstep(.62, .42, r.y)); float l = t.r; ALBEDO = d * (.35 + l * 1.55); vec3 n = NORMAL; if (!FRONT_FACING) n = -n; NORMAL = normalize(n + TANGENT * (l - .5) * .5);
 	ROUGHNESS = .42; SPECULAR = .5; ANISOTROPY = .6; ANISOTROPY_FLOW = vec2(0.0, 1.0); BACKLIGHT = d * .35; AO = mix(.55, 1.0, l); AO_LIGHT_AFFECT = .3;

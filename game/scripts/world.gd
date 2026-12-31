@@ -126,7 +126,7 @@ const MOODS := {
 	"dusk": {energy = .22, color = Color(.95, .60, .55), zenith = Color(.085, .12, .30), horizon = Color(.66, .42, .46), glow = Color(.9, .42, .38), lit = Color(.78, .52, .58), dark = Color(.20, .19, .32), cover = .48, fog = .0008, fogc = Color(.38, .30, .38), vol = .0012, stars = .25, moon = 0.0, amb = 1.35, exp = 1.35, sat = 1.1},
 	"night": {energy = .85, color = Color(.62, .76, 1.0), zenith = Color(.012, .024, .066), horizon = Color(.055, .095, .17), glow = Color(.10, .15, .25), lit = Color(.19, .26, .38), dark = Color(.04, .055, .10), cover = .40, fog = .0007, fogc = Color(.05, .085, .13), vol = .0009, stars = 1.0, moon = 1.0, amb = 3.1, exp = 1.85, sat = 1.05},
 	"rain": {energy = .75, color = Color(.84, .91, 1.0), zenith = Color(.34, .41, .50), horizon = Color(.55, .61, .67), glow = Color(.4, .45, .5), lit = Color(.62, .67, .73), dark = Color(.27, .31, .37), cover = .95, fog = .0017, fogc = Color(.32, .37, .42), vol = .003, stars = 0.0, moon = 0.0, amb = 1.35, exp = 1.30, sat = 1.0}}
-const HOURS := [[0.0, "night"], [4.6, "night"], [5.6, "dusk"], [6.3, "gold"], [8.2, "day"], [15.8, "day"], [17.7, "gold"], [18.8, "dusk"], [19.9, "night"], [24.0, "night"]]
+const HOURS := [[0.0, "night"], [4.6, "night"], [5.6, "dusk"], [6.1, "gold"], [7.5, "day"], [15.8, "day"], [17.7, "gold"], [18.8, "dusk"], [19.9, "night"], [24.0, "night"]]
 var mood := {}
 var hour := 10.0
 var rain := 0.0

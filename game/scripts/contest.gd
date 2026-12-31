@@ -137,7 +137,9 @@ func _band() -> MeshInstance3D:
 func _landed(_v: float) -> void:
 	if s.quality == 3: note("Perfect", .9); Fx.burst("shine", s.position + Vector3(0, .6, 0), Vector3.UP, .7); main.life.train(s, "jump", .5)
 	main.life.train(s, "jump", .3); Game.S.jumped += 1
-func _refuse(_o: Hurdle) -> void: refused += 1; faults += 4.0 if kind == "jump" else 20.0; note("Refused", 1.4); Sound.play("ooh", Vector3.INF, -4.0)
+func _refuse(_o: Hurdle) -> void:
+	if i < steps.size() and steps[i].t == "jump" and steps[i].h != _o: note("Not this one", 1.0); return      # in the way, not in the class: no harm done
+	refused += 1; faults += 4.0 if kind == "jump" else 20.0; note("Refused", 1.4); Sound.play("ooh", Vector3.INF, -4.0)
 
 # --- the end ---------------------------------------------------------------------------
 func finish(gone := false) -> void:
@@ -399,7 +401,7 @@ func _lane(rings: bool) -> void:
 			var at := C + Vector2((-26 + q * 13.5) * d.x, z); var nd := Node3D.new(); add_child(nd); var m := Make.new(); var side := d.orthogonal() * (-1.0 if rings else -6.0); var nose := -side.normalized()
 			if rings: var p := at + d.orthogonal() * 1.7; var o := w.places.at(p.x, p.y); var fr := Make.new(); fr.pole(o, o + Vector3(0, 3.6, 0), .06, .05, Make.PAINT, Hurdle.LOOKS[q % 6][0], 8, true, Places.WHITE, 7); fr.beam(o + Vector3(0, 3.5, 0), Vector3(at.x, o.y + 3.5, at.y) + Vector3(0, 0, 0), .06, .06, Make.PAINT, Places.WHITE); fr.done(self); nd.position = w.places.at(at.x, at.y, 2.55); var t := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = .10; tm.outer_radius = .14; t.mesh = tm; t.rotation = Vector3(PI * .5, 0, 0) if absf(d.y) > .5 else Vector3(0, 0, PI * .5); var sm := StandardMaterial3D.new(); sm.albedo_color = Ui.GOLD; sm.metallic = .8; sm.roughness = .3; sm.emission_enabled = true; sm.emission = Color(.7, .4, .1); t.material_override = sm; nd.add_child(t); m.beam(Vector3(0, .14, 0), Vector3(0, .95, 0), .012, .012, Make.PAINT, Color(.9, .3, .4))
 			else:
-				var p := at - d.orthogonal() * 7.0; nd.position = w.places.at(p.x, p.y, 1.35); nd.rotation.y = atan2(at.x - p.x, at.y - p.y); for e in 5: var ra := .62 - e * .12; m.pole(Vector3(0, 0, e * .012), Vector3(0, 0, e * .012 + .02 + (.1 if e == 0 else 0.0)), ra, ra, Make.PAINT, [Color(.96, .95, .9), Color(.12, .12, .14), Color(.25, .50, .78), Color(.86, .20, .22), Color(1.0, .80, .25)][e], 24)
+				var p := at - d.orthogonal() * 7.0; nd.position = w.places.at(p.x, p.y, 1.35); nd.rotation.y = atan2(at.x - p.x, at.y - p.y); for e in 5: var ra := .62 - e * .12; m.pole(Vector3(0, 0, e * .012 - (.1 if e == 0 else 0.0)), Vector3(0, 0, e * .012 + .02), ra, ra, Make.PAINT, [Color(.96, .95, .9), Color(.12, .12, .14), Color(.25, .50, .78), Color(.86, .20, .22), Color(1.0, .80, .25)][e], 24)
 				for x in [-.4, .4]: m.beam(Vector3(x, .3, -.05), Vector3(x * 1.4, -1.4, -.35), .06, .06, Make.WOOD, Places.OAK)
 			m.done(nd); steps.append({"t": "catch", "at": at, "dir": d, "node": nd, "lead": .6 if rings else .0, "wide": [1.5, 1.25, 1.05, .9, .78][level], "up": 2.6}); nose = nose
 		if l + 1 < laps: steps.append({"t": "zone", "at": C + Vector2(39, 0), "r": 9.0}); steps.append({"t": "zone", "at": C + Vector2(38, -22), "r": 8.0})
@@ -504,6 +506,7 @@ func drive_bot(dt: float) -> void:
 			if st.get("go_", null) == o and (u < .5 or v > 1.0 + u * .30) and not s.air: st.go_ = null
 			if st.get("go_", null) == o: to = o.near + from * maxf(-3.0, u - 6.0); go = .5 if kind != "cross" else .55
 			else: to = a0 + from * 2.0; go = .3; if u < 3.0: to += from.orthogonal() * 9.0 * signf((p - o.near).dot(from.orthogonal()) + .01)
+			if st.get("go_", null) != o and p.distance_to(to) < 9.0 and absf(Vector2(s.fwd().x, s.fwd().z).angle_to(to - p)) > .9: go = 0.0; slow = .5 if s.speed > 3.0 else 0.0
 			if u > 18.0: go = .6 if kind != "cross" else .8
 			var h := Hurdle.ahead(s, 11.0); if h == o and not s.air: var half := s.speed * sqrt(2.0 * clampf(o.tall - .16, .34, s.scope_() - .16) / Steed.PULL) + s.speed * .1; if o.dist(s) + o.deep * .5 <= half + .15: f["jump!"] = true
 		"round":

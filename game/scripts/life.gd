@@ -279,7 +279,7 @@ func groom(s: Steed) -> void:
 		brush.global_transform = Transform3D(Basis(nm.cross(hh.global_basis.z.normalized()).normalized() * -sg, nm, hh.global_basis.z.normalized()).orthonormalized(), at + nm * .035)
 		pl.position = s.position + out * (.88 * J) + hh.global_basis.z.normalized() * (z + .12); pl.position.y = w.level(pl.position.x, pl.position.z); pl.yaw = atan2(out.x, out.z); pl.who.anim.hand_r = pl.global_transform.affine_inverse() * (at + nm * .07); pl.who.anim.hand_w = Vector2(0, 1); pl.who.anim.look_at_pitch = -.2
 		if fast > .2:
-			strokes += dt * fast; if fmod(strokes, .55) < dt * fast: Sound.play("brush", at, -8.0)
+			strokes += dt * fast; if fmod(strokes, .55) < dt * fast: Sound.play("brush", at, -8.0); main.ctl.hum(.12, .0, .16)
 			for q in spots:
 				if q[2] <= 0.0 or absf(q[0] - z) > .17 or absf(q[1] - a) > .30: continue
 				q[2] -= dt * fast * 2.6; if q[2] <= 0.0: Fx.burst("puff", at, nm, .5, Color(.6, .5, .4)); Sound.step("chime", spots.filter(func(x): return x[2] <= 0.0).size(), -10.0)

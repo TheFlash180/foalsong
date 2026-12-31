@@ -131,6 +131,7 @@ func _hold(x: Vector3, dt: float) -> Vector3:
 var back_t := 0.0
 func _balk() -> void:
 	var o := Hurdle.ahead(self, 3.2); if o == null: return
+	if felt(): Game.main.ctl.rumble(.5, .5, .22)
 	stop_t = .7; back_t = 1.5; speed = 0.0; refused.emit(o); if not mute: Sound.play("snort", position + Vector3(0, 1.6, 0), 0.0); Fx.burst("dust", position + fwd(), Vector3.UP, .8, dust())
 
 func _ground(dt: float) -> void:
@@ -149,12 +150,15 @@ func leap() -> bool:
 	if over == null: dur = 2.0 * sqrt(2.0 * rise / PULL); flight = speed
 	leap_rise = rise; coil = .10; leapt.emit(quality); return true
 var flight := 0.0
-func _go() -> void: coil = 0.0; air = true; fly = 0.0; vy = sqrt(2.0 * PULL * leap_rise); speed = flight if flight > 0.0 else speed; if not mute: Sound.play("takeoff", position, -4.0)
+func _go() -> void:
+	if felt(): Game.main.ctl.rumble(.35, .20, .10)
+	coil = 0.0; air = true; fly = 0.0; vy = sqrt(2.0 * PULL * leap_rise); speed = flight if flight > 0.0 else speed; if not mute: Sound.play("takeoff", position, -4.0)
 func _air(dt: float, dir: Vector2, m: float) -> void:
 	fly += dt; vy -= PULL * dt; var f := fwd(); if m > .2: yaw += clampf(wrapf(atan2(-dir.x, -dir.y) - yaw, -PI, PI), -1, 1) * .35 * dt
 	var was := position; var x := _hold(position + f * speed * dt, dt); x.y = position.y + vy * dt; position = x; var g := w.level(x.x, x.z); wet = -1.0
 	for o in Hurdle.all: o.cross(self, was)
 	if x.y <= g and vy < 0.0:
+		if felt(): Game.main.ctl.rumble(.25, clampf(absf(vy) * .10, .25, .85), .14)
 		position.y = g; air = false; gy = g; landed.emit(absf(vy)); var fast := absf(vy) > 6.5; speed *= .93 if not fast else .8; if over: over.done(self); over = null
 		if not mute: Sound.play("land", position, -3.0 + absf(vy)); Fx.burst("dust", position + f * .5, Vector3.UP, .8, dust())
 
@@ -192,11 +196,14 @@ func pose(dt: float) -> void:
 func _step(l: int, g: int, d2: float) -> void:
 	var c := h.global_transform * a_hoof(l); var on := w.ground(c.x, c.z); var deck := w.level(c.x, c.z) > w.height(c.x, c.z) + .05; var k := "hoof_water" if wet > .05 else "hoof_wood" if deck else "hoof_stone" if w.places and w.places.inside(c) else "hoof_sand" if on.g > .4 else "hoof_dirt" if on.r > .45 else "hoof_grass"
 	if d2 < 70.0 and not mute: Sound.play(k, c, [-20, -13, -9, -6, -3][g] - (0.0 if d2 < 12.0 else 3.0), randf_range(.92, 1.08) / sqrt(size()), 5.0)
+	if felt(): var hard := {"hoof_stone": 1.35, "hoof_wood": 1.5, "hoof_dirt": 1.1, "hoof_water": .7}.get(k, .85) as float; Game.main.ctl.hum([0.0, .05, .10, .15, .20][g] * hard, [0.0, 0.0, .05, .12, .20][g] * hard, .07)
 	if d2 > 60.0: return
 	if wet > .05:
 		Fx.burst("splash", Vector3(c.x, w.water_y, c.z), Vector3.UP, .35 + g * .14)
 		if l == 0: Fx.ripple(Vector3(c.x, w.water_y + .02, c.z), 1.0 + g * .4)
 	elif g >= 3 and (on.r > .35 or on.g > .35) or g >= 4 and randf() < .5: Fx.burst("puff" if on.r + on.g > .4 else "turf", c, -fwd() * .6 + Vector3.UP, .6 + g * .16, dust())
+## the one she sits on: what it does is felt in the controller
+func felt() -> bool: return not mute and Game.main != null and Game.main.pl != null and Game.main.pl.steed == self and Game.main.ctl != null
 func a_hoof(l: int) -> Vector3: return h.anim.hooves[l]
 func rear() -> void:
 	if not air and absf(speed) < 3.0 and rear_t <= 0.0: rear_t = 1.7; speed = 0.0; if not mute: Sound.play("neigh", position + Vector3(0, 1.8, 0), -2.0, 1.0 / size())

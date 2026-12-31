@@ -309,7 +309,12 @@ func show_page(p: String) -> void:
 		if main.phase == "play" and main.pl.mode == "foot": var q: Vector3 = w_at(-26.4, -13.4); main.pl.put(q, 0.0); main.pl.frozen = true
 	elif p == "foals": main.cam.held = L.foal_view
 	elif p == "tack": L.bring_out(); main.cam.held = L.horse_view
-	elif p == "name": main.cam.held = L.foal_view if L.foals.size() and main.here == "stud" else L.horse_view
+	elif p == "name":
+		if L.foals.size() and main.here == "stud": main.cam.held = L.foal_view
+		else:
+			var hs: Steed = L.herd.get(int(naming.get("id", -1)))
+			if hs and hs.busy == "stall": L.bring_out(hs.id)
+			main.cam.held = L.horse_view
 	elif main.phase == "play" and not L.taken and not main.contest: if main.cam.held.is_valid(): main.cam.held = Callable(); main.pl.frozen = false; main.cam.snap(); L.put_back()
 func w_at(x: float, z: float) -> Vector3: return Game.world.places.at(x, z)
 func _choose(v: Container, name_: String, vals: Array, names: Array, get_: Callable, set_: Callable, say := "") -> void:

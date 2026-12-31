@@ -53,6 +53,8 @@ func figure() -> void:
 	for i in 5: stat[ks[i]] = (b[i] * .62 + (D.skill[ks[i]] * .055 if D.size() else 3.0)) * k * lerpf(.55, 1.0, smoothstep(.3, 1.0, h.look.age))
 func size() -> float: return h.H / 1.6
 func top() -> float: return (10.6 + stat.speed * .62) * lerpf(.7, 1.0, smoothstep(.2, 1.0, h.look.age)) * top_k
+## the fastest it can go all day: training for stamina raises it
+func easy_() -> float: return minf(7.8 + stat.stamina * .22, top() - .5)
 ## the highest it can clear, metres
 func scope_() -> float: return .62 + stat.jump * .125 + (.25 if h.look.breed == "unicorn" else 0.0)
 func fwd() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
@@ -93,7 +95,7 @@ func _move(dt: float, dir: Vector2, go: float, slow: float) -> void:
 	if slope.y > .05: want *= 1.0 - clampf(slope.y * .55, 0, .4)
 	speed = move_toward(speed, want, (up if want > speed else dn) * dt)
 	# breath
-	var hard := clampf((speed - 8.2) / maxf(top() - 8.2, 1.0), 0, 1); var burn = hard * (9.4 - stat.stamina * .62); breath = clampf(breath - burn * dt + (0.0 if hard > 0.0 else 7.5 if speed < 5.0 else 3.0) * dt * (.7 + stat.stamina * .05), 0, 100)
+	var hard := clampf((speed - easy_()) / maxf(top() - easy_(), 1.0), 0, 1); var burn = hard * (9.4 - stat.stamina * .62); breath = clampf(breath - burn * dt + (0.0 if hard > 0.0 else 7.5 if speed < 5.0 else 3.0) * dt * (.7 + stat.stamina * .05), 0, 100)
 	if breath <= 0.0: spent = true
 	elif breath > 32.0: spent = false
 	x += f * speed * dt; if absf(side) > .01: x += Vector3(-f.z, 0, f.x) * side * dt

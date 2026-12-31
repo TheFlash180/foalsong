@@ -41,6 +41,9 @@ func _ready() -> void:
 			"uni":
 				if pl.mode == "ride": pl.get_off(); pl._down(1.0)
 				m.tale.n = 13; Game.S.unicorn = false; Game.S.hour = 23.0; Game.world.set_time(23.0); pl.put(P.at(-330, -528), 0.0); m.cam.snap(); await w(3.0); pl.put(P.at(-328.6, -554.6), .25); m.cam.snap(); m.cam.pitch = -.05; await w(2.0); await pic(s)
+			"high": await run("high", 2, func(c: Contest): return c.s.position.distance_to(c.wall_.position) < 12.0 and c.phase == "run"); await pic(s); m.contest.leave(true)
+			"jump3": await run("jump", 3, func(c: Contest): return c.i >= 2 and Hurdle.ahead(c.s, 9.0) != null and Hurdle.ahead(c.s, 9.0).dist(c.s) < 5.0); await pic(s); m.contest.leave(true)
+			"cross3": await run("cross", 2, func(c: Contest): return c.i >= 3 and Hurdle.ahead(c.s, 9.0) != null); await pic(s); m.contest.leave(true)
 			"race2": await run("race", 0, func(c: Contest): return c.time > 3.2); await pic(s); m.contest.leave(true)
 			"paddock": Game.S.hour = 9.0; Game.world.set_time(9.0); m.cam.held = func(c: Camera3D, _d: float): var o: Vector3 = L.herd.values()[1].position; c.look_at_from_position(o + Vector3(2.6, 1.7, -3.4), o + Vector3(0, 1.1, 0)); await w(1.0); await pic(s); m.cam.held = Callable()
 			"night": Game.S.hour = 21.0; Game.world.set_time(21.0); pl.put(P.at(-6, 6), -.9); m.cam.snap(); await w(1.5); await pic(s)

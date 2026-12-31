@@ -211,7 +211,7 @@ class Panel_ extends Control:
 			"low": parts = [["Faults", str(int(c.faults)), Color(1.0, .55, .5) if c.faults > 0.0 else Ui.PALE], ["Time", t, Color(1.0, .55, .5) if c.limit > 0.0 and c.time > c.limit else Ui.PALE], ["Allowed", Ui.clock(c.limit), Ui.DIM]]
 			"time": parts = [["Penalties", "%d s" % int(c.faults), Color(1.0, .55, .5) if c.faults > 0.0 else Ui.PALE], ["Time", Ui.clock(c.time), Ui.PALE], ["To win", Ui.clock(c.limit), Ui.DIM]]
 			"rank": parts = [["Place", "%d / %d" % [c.place_, c.rivals.size() + 1], Ui.GOLD if c.place_ <= 3 else Ui.PALE], ["Time", t, Ui.PALE], ["To go", "%d m" % maxi(0, int(c.far_ - c.dist)), Ui.DIM]]
-			_: parts = [["Part", "%d / %d" % [mini(c.i + 1, c.steps.size()), c.steps.size()], Ui.DIM], ["Time", t, Ui.PALE]]
+			_: parts = [["Time", t, Ui.PALE]] if c.steps.size() < 2 else [["Part", "%d / %d" % [mini(c.i + 1, c.steps.size()), c.steps.size()], Ui.DIM], ["Time", t, Ui.PALE]]
 		var w := 150.0 * k; var x0 := mid - w * parts.size() * .5; plate(Rect2(x0 - 14 * k, 30, w * parts.size() + 28 * k, 78 * k))
 		for i in parts.size(): text(parts[i][0], Vector2(x0 + i * w, 30 + 25 * k), 17, Ui.DIM, Ui.f_ui, HORIZONTAL_ALIGNMENT_CENTER, w); text(parts[i][1], Vector2(x0 + i * w, 30 + 60 * k), 31, parts[i][2], fo, HORIZONTAL_ALIGNMENT_CENTER, w)
 		var y := 30 + 78 * k + 12

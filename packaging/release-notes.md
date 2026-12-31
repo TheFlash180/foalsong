@@ -1,3 +1,12 @@
+**Foalsong 0.2.0**
+
+- **A prettier farm:** a jacaranda with a seat round it, flower beds, bunting over the barn door, straw you can almost smell.
+- **A new title picture:** a mare and her foal in the flowers.
+- **More life:** butterflies, birds overhead, an owl at night, a murmuring crowd, and a night sky with the Milky Way.
+- **Fairer classes:** a horse trained for stamina can gallop for longer, so World races can be won. Timed games are a little kinder, and the endurance ride is shorter.
+- **Easier to follow:** a golden arrow shows where to go next in a class.
+- **Tidied up:** hats sit properly on the hair, poles in your own arena put themselves back, and the game starts faster.
+
 **Foalsong 0.1.0**
 
 The first version to try:

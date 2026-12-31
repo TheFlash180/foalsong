@@ -3,7 +3,7 @@ extends Node3D
 ## One class at a show, from the bell to the rosette. A course is a list of steps; each step knows when it is done and what it costs to do it badly.
 const LEVELS := ["Village", "County", "National", "Continental", "World"]
 const KINDS := {
-	"jump": {name = "Show jumping", at = "show", sort = "low", say = "Over the coloured poles, in order, inside the time. Four faults for every pole down.", tip = "Press {jump} as the gold line reaches the horse's feet"},
+	"jump": {name = "Show jumping", at = "show", sort = "low", say = "Over the coloured poles, in order, inside the time. Four faults for every pole down.", tip = "Press {jump} when the gold line turns green"},
 	"cross": {name = "Cross-country", at = "show", sort = "low", say = "Logs, hedges, ditches and water, out in the open. Be brave, but not late.", tip = "{go} to gallop between the fences, ease off before them"},
 	"race": {name = "Flat race", at = "race", sort = "rank", say = "Once round, flat out, seven others beside you. Save some breath for the straight.", tip = "Hold {go} half way to save breath, all the way for the finish"},
 	"chase": {name = "Steeplechase", at = "race", sort = "rank", say = "A race with hedges in it. A good jump gains a length, a bad one costs three.", tip = "{jump} for each hedge, {go} for everything else"},
@@ -15,7 +15,7 @@ const KINDS := {
 	"trail": {name = "Obstacle trail", at = "show", sort = "score", say = "A gate, a bridge, poles, a narrow lane to back out of. No hurry, no mistakes.", tip = "Slowly. {slow} and {move} back to step backwards"},
 	"rings": {name = "Ring riding", at = "show", sort = "score", say = "At a canter down the lane, and take the rings on your lance.", tip = "Press {use} when the two circles meet"},
 	"archery": {name = "Mounted archery", at = "show", sort = "score", say = "An arrow at every target, at a canter, with no hands on the reins.", tip = "Press {use} when the two circles meet"},
-	"high": {name = "Puissance", at = "show", sort = "score", say = "One wall. It gets higher every time.", tip = "A steady canter, and wait for the gold line"},
+	"high": {name = "Puissance", at = "show", sort = "score", say = "One wall. It gets higher every time.", tip = "A steady canter, and jump when the line turns green"},
 	"endurance": {name = "Endurance ride", at = "show", sort = "time", say = "The long road round the whole valley. The horse decides how fast.", tip = "A trot or a slow canter wins this, not a gallop"},
 	"hand": {name = "In-hand showing", at = "show", sort = "score", foal = true, say = "For the young ones: a clean coat, a nice trot, and standing still when it counts.", tip = "Walk, then run where the ribbon is green. Stand still at the marks"},
 }
@@ -321,7 +321,7 @@ var wall_: Hurdle
 func _wall() -> void:
 	var st: Dictionary = steps[0]; if wall_: wall_.queue_free()
 	wall_ = Hurdle.new(w, "wall", C + Vector2(8, 12), PI * .5, st.h + st.n * .10, 0.0, 4.2, 1, 0); add_child(wall_); wall_.over.connect(func(q: Steed, clean: bool): if q == s: st.res = 1 if clean else -1)
-	sub = "%.2f m" % (st.h + st.n * .10)
+	sub = "Jump %d of 5" % (int(st.n) + 1)
 func _s_wall(st: Dictionary, _dt: float) -> bool:
 	text = "The wall: %.2f m" % (st.h + st.n * .10)
 	if st.has("res") and not s.air:

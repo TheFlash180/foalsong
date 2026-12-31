@@ -46,8 +46,9 @@ jobs:
           New-Item -ItemType Directory proof | Out-Null
           $p = Start-Process "$d\Foalsong.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof" -PassThru
           if (-not $p.WaitForExit(900000)) { "still running after 15 minutes"; $p.Kill() }
-          "exit $($p.ExitCode)"; Get-Content proof\proof.txt -ErrorAction SilentlyContinue
+          "exit $($p.ExitCode)"; Get-Content proof\proof.txt -ErrorAction SilentlyContinue; Get-Content proof\steps.txt -ErrorAction SilentlyContinue
           Get-ChildItem "$env:APPDATA" -Recurse -Filter godot*.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName proof\; Get-Content $_.FullName | Select-Object -First 60 }
+          if (-not (Select-String -Path proof\proof.txt -Pattern 'RESULT ok' -Quiet)) { "it did not play: no use trying the updates"; exit 1 }
           # the installed game replaces itself, both ways, from a pretend page on this computer
           $py = Start-Process python -ArgumentList 'serve_update.py','Foalsong-Setup.exe','99.0.0','18473','20000' -PassThru -RedirectStandardOutput proof\server.txt -RedirectStandardError proof\server_err.txt; Start-Sleep 5
           $bad = 0

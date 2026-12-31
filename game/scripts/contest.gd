@@ -428,12 +428,12 @@ func _make_endurance() -> void:
 	hour_ = 8.0; var R := []; R.append_array([Vector2(300, -120), Vector2(240, -60), Vector2(200, 20), Vector2(180, 110), Vector2(120, 200), Vector2(20, 205), Vector2(-90, 208)])
 	if level > 0: R.append_array([Vector2(-60, 130), Vector2(-150, 90), Vector2(-160, 0), Vector2(-150, -70)])
 	else: R.append_array([Vector2(-90, 130), Vector2(-150, 60), Vector2(-150, -40)])
-	R.append_array([Vector2(-60, -120), Vector2(40, -110), Vector2(120, -170), Vector2(220, -210), Vector2(290, -170)]); if level > 2: var f := R.duplicate(); R.append_array(f)
+	R.append_array([Vector2(-60, -120), Vector2(40, -110), Vector2(120, -170), Vector2(220, -210), Vector2(290, -170)])
 	ready_at = [R[0], look(R[0], R[1])]; var len := 0.0
 	for q in range(1, R.size()):
 		var d: Vector2 = (R[q] - R[q - 1]).normalized(); len += R[q].distance_to(R[q - 1]); if w.depth(R[q].x, R[q].y) > .3: continue
 		gate(R[q], d, 9.0, "", true); steps[-1].t = "zone"; steps[-1].r = 12.0
-	limit = len / [5.6, 6.2, 6.8, 7.3, 7.8][level]
+	limit = len / [4.7, 5.2, 5.7, 6.2, 6.8][level]
 func _make_hand() -> void:
 	C = Vector2(338, -160); ready_at = [C + Vector2(-20, 12), -PI * .5]; draw_path([[-19, 12, 1], [-4, 12, 1], [12, 12, 1], [20, 4, 2], [12, -11, 2], [-6, -12, 2], [-18, -8, 2], [-19, 0, 1], [-8, 0, 1], [0, 0, 1]]); steps.append({"t": "stand", "at": C, "r": 3.0, "hold": 4.0})
 func _s_stand(st: Dictionary, dt: float) -> bool:
@@ -514,7 +514,7 @@ func drive_bot(dt: float) -> void:
 		"weave": var e: Vector2 = Vector2(st.dir).orthogonal() * st.side; to = st.at + e * 1.25 + Vector2(st.dir) * .6; go = .3; slow = .3 if s.speed > 5.8 else 0.0
 		"gate", "zone":
 			if st.t == "gate": to = st.at + Vector2(st.dir) * 4.0
-			go = .55 if kind == "endurance" else .8; if kind == "endurance" and s.breath < 40.0: go = .3
+			go = .6 + .4 * clampf((s.easy_() - 7.35) / maxf(s.top() - 7.4, .1), 0, 1) if kind == "endurance" else .8; if kind == "endurance" and s.breath < 40.0: go = .3
 		"gently":
 			to = st.at + Vector2(st.dir) * 3.0; var u: float = (p - Vector2(st.from)).dot(st.dir)
 			if u < -1.5:

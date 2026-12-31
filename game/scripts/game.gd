@@ -25,6 +25,10 @@ func _enter_tree() -> void:
 		if Trouble.early >= 2: set_.quality = 0      # twice in a row it never got to the first screen: the lightest picture
 
 func opt(k: String, d := "") -> String: return opts.get(k, d)
+## the self-check on a computer nobody is sitting at: how far it came, written down at once
+func mark(t: String) -> void:
+	if not has("proof"): return
+	var p := opt("proof").path_join("steps.txt"); var f := FileAccess.open(p, FileAccess.READ_WRITE) if FileAccess.file_exists(p) else FileAccess.open(p, FileAccess.WRITE); if f: f.seek_end(); f.store_line("%.1f s  %s" % [Time.get_ticks_msec() / 1000.0, t]); f.close()
 func has(k: String) -> bool: return opts.has(k)
 func _exit_tree() -> void:
 	if not testing: Trouble.done()

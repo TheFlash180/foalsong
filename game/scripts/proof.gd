@@ -2,7 +2,7 @@ extends Node
 ## Foalsong.exe -- --proof=C:\some\folder   the finished game starts, plays a little by itself, writes what it saw and quits.
 ## Used to try the installed game on a computer nobody is sitting at.
 var m: Node
-func _init(main: Node) -> void: m = main; process_mode = Node.PROCESS_MODE_ALWAYS
+func _init(main: Node) -> void: m = main; RenderingServer.viewport_set_scaling_3d_scale(m.get_viewport().get_viewport_rid(), .5); process_mode = Node.PROCESS_MODE_ALWAYS
 func _ready() -> void:
 	var dir := Game.opt("proof"); if dir in ["", "1", "true"]: dir = ProjectSettings.globalize_path("user://")
 	var out := PackedStringArray(); out.append("version %s, ready after %.1f s, %s, %s, %s" % [ProjectSettings.get_setting("application/config/version"), Time.get_ticks_msec() / 1000.0, OS.get_name(), RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
@@ -19,7 +19,7 @@ func _ready() -> void:
 func _s(t: float) -> void: await get_tree().create_timer(t).timeout
 func _put(p: String, t: String) -> void: print(t); var f := FileAccess.open(p, FileAccess.WRITE); if f: f.store_string(t); f.close()
 func _snap(dir: String, n: String, after: float) -> void:
-	await _s(after); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(dir.path_join(n + ".png"))
+	Game.mark(n); await _s(after); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(dir.path_join(n + ".png"))
 
 ## --update=now or --update=close, with --feed= a pretend page on this computer: the installed game replaces itself
 func _update(dir: String, out: PackedStringArray) -> void:

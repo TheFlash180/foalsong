@@ -29,7 +29,7 @@ var places: Places
 func build(bare := false) -> void:
 	var k := 0.0; if not bare: flora = Flora.new(self); add_child(flora)
 	places = Places.new(self); add_child(places)
-	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_water, places.build] + ([] if bare else [flora.grass_all, flora.trees_all, flora.small_all]): await f.call(); k += 1.0 / 8.0; progress.emit(k); await get_tree().process_frame
+	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_water, places.build] + ([] if bare else [flora.grass_all, flora.trees_all, flora.small_all]): await f.call(); Game.mark("built: %s" % f.get_method()); k += 1.0 / 8.0; progress.emit(k); await get_tree().process_frame
 
 func _load_maps() -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json")); n = int(land.size); step = land.step; half = (n - 1) * step * .5; water_y = land.water; low = land.low; high = land.high

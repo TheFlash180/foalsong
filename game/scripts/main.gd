@@ -24,19 +24,20 @@ var here := ""
 
 func _ready() -> void:
 	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
-	if Game.has("shots"): get_viewport().disable_3d = true      # tests/shots.gd turns it on for each picture
+	get_viewport().disable_3d = true      # nothing of the farm is drawn while it is being built (tests/shots.gd turns it on for each picture)
 	Game.main = self; Engine.time_scale = 1.0; get_tree().paused = false; Hurdle.all.clear()
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; Game.world = w; add_child(w); w.progress.connect(func(k): boot.to(k * .7)); await w.build(Game.has("bare")); if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
-	fx = Fx.new(); add_child(fx); ctl = Controls.new(); add_child(ctl); w.set_time(Game.S.hour, 0.0)
+	Game.mark("world built"); fx = Fx.new(); add_child(fx); ctl = Controls.new(); add_child(ctl); w.set_time(Game.S.hour, 0.0)
 	if Game.S.rider.is_empty(): Game.S.rider = Person.fresh()
 	pl = Player.new(w, Game.S.rider); pl.ctl = ctl; pl.main = self; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); boot.to(.75); await get_tree().process_frame
 	hud = Hud.new(self); add_child(hud); talk = Talk.new(self); add_child(talk); menu = Menu.new(self); add_child(menu); life = Life.new(self); add_child(life); await life.build(boot); tale = Tale.new(self); add_child(tale)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); boot.to(.95); place(); await get_tree().process_frame
+	Game.mark("everybody there, quality %d" % gfx.level); if not Game.has("shots"): get_viewport().disable_3d = false
 	if Game.has("test"): if Game.testing: print("ready ms ", Time.get_ticks_msec())
 	if Game.has("test"): boot.queue_free(); hud.black.modulate.a = 0.0; phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if DisplayServer.get_name() != "headless": await _warm(boot)
-	trouble = Trouble.new(self); add_child(trouble); title(); boot.go()
+	Game.mark("title"); trouble = Trouble.new(self); add_child(trouble); title(); boot.go()
 	if Game.straight: Game.straight = false; begin()
 	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))
 	if Game.has("film"): boot.queue_free(); hud.black.visible = false; add_child(load("res://tests/film.gd").new())
@@ -46,7 +47,7 @@ func _warm(boot: Boot) -> void:
 	for n in fx.pools: Fx.burst(n, cam.cam.global_position - cam.cam.global_basis.z * 3.0, Vector3.UP, .01)
 	for v in [[Vector3(-14, 3, 10), Vector3(20, 2, -10)], [Vector3(8, 1.7, -10), Vector3(26, 1.4, -10.5)], [Vector3(350, 4, -60), Vector3(420, 0, -170)], [Vector3(-330, 3, 335), Vector3(-350, 3, 304)]]:
 		cam.held = func(c: Camera3D, _d: float): c.look_at_from_position(v[0] + Vector3.UP * Game.world.height(v[0].x, v[0].z), v[1] + Vector3.UP * Game.world.height(v[1].x, v[1].z))
-		boot.to(boot.want + .012); await get_tree().process_frame; await get_tree().process_frame
+		Game.mark("looking about"); boot.to(boot.want + .012); await get_tree().process_frame; await get_tree().process_frame
 	cam.held = Callable()
 
 ## where the saved story left her

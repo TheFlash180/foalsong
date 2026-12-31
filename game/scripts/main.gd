@@ -59,13 +59,22 @@ func place() -> void:
 
 # --- the title -----------------------------------------------------------------------
 func title() -> void:
-	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("title", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); Updates.welcome(); title_hour = 17.1; Game.world.set_time(title_hour, 0.0)
-var title_hour := 17.1
+	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("title", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); Updates.welcome(); title_hour = 8.3; Game.world.set_time(title_hour, 0.0)
+var title_hour := 8.3
 func _title_cam(c: Camera3D, _dt: float) -> void:
-	var a := .9 + sin(clock * .035) * .28; var o = Game.world.places.at(-4, -8, 2.6); var p = o + Vector3(cos(a) * 34.0, 0, sin(a) * 34.0); p.y = Game.world.height(p.x, p.z) + 3.4 + sin(clock * .05) * .5; c.fov = 48; c.look_at_from_position(p, o + Vector3(-9, .6, 0))
+	_cast(_dt); var p := Vector3(60.0 + sin(clock * .05) * 1.6, 0, -80.0 - sin(clock * .05) * 1.4); p.y = Game.world.height(p.x, p.z) + 1.75 + sin(clock * .07) * .15; var o: Vector3 = Game.world.places.at(-4, -14, 4.6); c.fov = 46; c.look_at_from_position(p, o)
+## a mare, her foal and a friend, before the barn: the first thing anybody sees
+var cast := []
+func _cast(dt: float) -> void:
+	if cast.is_empty():
+		for q in [[{"breed": "larkmead", "coat": "bright_bay", "face": "Blaze", "socks": ["sock", "none", "stocking", "sock"], "seed": 5}, 1.0, 49.0, -74.2, -2.2], [{"breed": "larkmead", "coat": "palomino", "face": "Star", "socks": ["sock", "sock", "sock", "none"], "seed": 9}, .10, 52.6, -74.4, -2.9], [{"breed": "desert", "coat": "grey", "seed": 3}, 1.0, 34.0, -69.0, .9]]:
+			var l := Horse.fresh(); l.merge(q[0], true); l.age = q[1]; l.tack = Tack.bare(); var s := Steed.new(Game.world, l, {}); s.id = -50; s.set_meta("own_mind", true); add_child(s); s.put(Game.world.places.at(q[2], q[3]), q[4]); s.busy = "wait"; cast.append(s)
+	for i in cast.size(): var s: Steed = cast[i]; var k := fmod(clock + i * 7.3, 19.0 + i * 3.0); s.graze = 1.0 if k > 9.0 and i != 1 or k > 15.0 else 0.0; s.drive(dt, Vector2.ZERO)
 func begin() -> void:
 	if phase != "title": return
 	menu.close(true); Sound.tune("", 2.0); await hud.fade(1.0, .8).finished; Game.world.set_time(Game.S.hour, 0.0)
+	for s in cast: s.queue_free()
+	cast.clear()
 	if Game.S.name == "": phase = "make"; cam.held = life.mirror; pl.put(Game.world.places.at(-26.4, -13.4), 0.0); hud.fade(0.0, 1.0); menu.open("you"); return
 	start()
 func start() -> void:

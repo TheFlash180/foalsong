@@ -13,7 +13,7 @@ var duck := 0.0             # a sting pushes the music down
 var last := {}
 var quiet := false
 const MOVING := []
-const NATURE := ["river", "rain", "wind", "birds", "crickets"]
+const NATURE := ["river", "rain", "wind", "birds", "crickets", "crowd"]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

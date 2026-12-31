@@ -44,7 +44,7 @@ func begin() -> void:
 	if n == 0: await main.wait(2.0); main.hud.say_hint("{move} walk    {look} look round    {go} run", 9.0)
 ## a few poles in the arena at home, for whoever wants to try a jump
 func practice() -> void:
-	for q in [["rail", 34, 60, 0, .5], ["rail", 50, 72, 0, .65], ["planks", 34, 78, 0, .75], ["oxer", 50, 54, 0, .8], ["pole", 42, 66, 90, .16]]: var o := Hurdle.new(w, q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4], .5 if q[0] == "oxer" else 0.0, 3.4, fence.size() + 1, 0); main.add_child(o); fence.append(o); o.over.connect(func(s: Steed, clean: bool): if s == main.pl.steed and main.contest == null: life.train(s, "jump", .5 if clean else .2); Game.S.jumped += 1; get_tree().create_timer(6.0).timeout.connect(o.mend))
+	for q in [["rail", 34, 60, 0, .5], ["rail", 50, 72, 0, .65], ["planks", 34, 78, 0, .75], ["oxer", 50, 54, 0, .8], ["pole", 42, 66, 90, .16]]: var o := Hurdle.new(w, q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4], .5 if q[0] == "oxer" else 0.0, 3.4, fence.size() + 1, 0); o.set_meta("practice", true); main.add_child(o); fence.append(o); o.over.connect(func(s: Steed, clean: bool): if s == main.pl.steed and main.contest == null: life.train(s, "jump", .5 if clean else .2); Game.S.jumped += 1; get_tree().create_timer(6.0).timeout.connect(o.mend))
 var hint_ride := 0
 ## something was done: does the story go on?
 func step(what: String, x: Variant = null) -> void:

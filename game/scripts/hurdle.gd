@@ -104,12 +104,20 @@ func knock(s: Steed) -> void:
 	if poles.is_empty() or down >= 2 or kind == "gate" and down: return
 	var p: Node3D = poles[0] if kind != "wall" else poles[clampi(int((local(s.position).x / wide + .5) * 7.0), 0, 6)]; if p.has_meta("down"): p = poles[mini(1, poles.size() - 1)]
 	if p.has_meta("down"): return
-	down += 1; p.set_meta("down", true); var go := local(position + s.fwd()).y; var tw := create_tween().set_parallel(); var y := p.position.y; var t := sqrt(y / 5.0) + .05; tw.tween_property(p, "position:z", p.position.z + signf(go) * randf_range(.7, 1.6), t * 1.5); tw.tween_property(p, "position:y", .07, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_property(p, "rotation:y", randf_range(-.35, .35), t * 1.5); tw.tween_property(p, "rotation:x", signf(go) * randf_range(1.0, 4.0), t * 1.5)
+	down += 1; p.set_meta("down", true); p.set_meta("was", p.transform); var go := local(position + s.fwd()).y; var tw := create_tween().set_parallel(); var y := p.position.y; var t := sqrt(y / 5.0) + .05; tw.tween_property(p, "position:z", p.position.z + signf(go) * randf_range(.7, 1.6), t * 1.5); tw.tween_property(p, "position:y", .07, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_property(p, "rotation:y", randf_range(-.35, .35), t * 1.5); tw.tween_property(p, "rotation:x", signf(go) * randf_range(1.0, 4.0), t * 1.5)
+	if has_meta("practice"): _again()
 	if not s.mute: get_tree().create_timer(t).timeout.connect(func(): Sound.play("pole", position, 0.0))
 var hits := []
 ## it has landed
 func done(s: Steed) -> void:
 	var clean := not s in hits; hits.erase(s); var k := str(s.get_instance_id()); for q in hit_by.keys(): if q.begins_with(k): hit_by.erase(q)
 	over.emit(s, clean)
+## at home somebody puts the pole back, once the horse is well away
+func _again() -> void:
+	await get_tree().create_timer(6.0).timeout
+	while Game.main.pl.at().distance_to(position) < 9.0: await get_tree().create_timer(1.0).timeout
+	mend()
 func mend() -> void:
 	down = 0; hits.clear(); hit_by.clear()
+	for p: Node3D in poles:
+		if p.has_meta("was"): p.transform = p.get_meta("was"); p.remove_meta("down")

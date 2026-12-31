@@ -1,5 +1,7 @@
 # Foalsong
 
+![A mare and her foal in the flowers before the red barn](docs/pictures/title.jpg)
+
 You are the new girl at Larkmead, your gran's old horse farm. Pick a foal from the barn at Willowmere, feed it, groom it, lead it out, and watch it grow into the horse you ride. Then take it to the shows: jumping, racing, cross-country, barrels, dressage and ten more, from the village green to the world.
 
 - For Windows 10 or 11 (64-bit). Free. There is a Linux copy too.

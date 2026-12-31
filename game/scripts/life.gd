@@ -18,7 +18,7 @@ func _init(m: Node) -> void: main = m; w = Game.world; pl = m.pl
 
 func build(boot: Boot) -> void:
 	for q in Game.S.horses: bring(q); boot.to(boot.want + .02); await get_tree().process_frame
-	_people(); await get_tree().process_frame; _hens(); _visitors(); _stands()
+	_people(); await get_tree().process_frame; _hens(); _visitors(); _stands(); add_child(AirLife.new(w))
 func bring(q: Dictionary) -> Steed: var s := Steed.new(w, q.look, q); s.id = q.id; add_child(s); herd[q.id] = s; home(s); return s
 ## to its own stall
 func home(s: Steed) -> void:
@@ -43,6 +43,11 @@ func _stands() -> void:
 	for v in w.places.crowd_seats: var c := Crowd.new(w.places.crowd_seats[v], hash(v)); add_child(c); crowds[v] = c
 func crowd_cheer(at: String, much: float) -> void:
 	for v in crowds: if at in ["show", "race"]: crowds[v].want = maxf(crowds[v].want, much)
+var owl_ := 9.0
+func _cheer() -> float:
+	var x := 0.0
+	for c in crowds.values(): x = maxf(x, c.cheer)
+	return x
 func crowd_busy(on: bool) -> void: for c in crowds.values(): c.busy(on)
 func _visitors() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 7
@@ -73,6 +78,9 @@ func _process(dt: float) -> void:
 func fx_(_dt: float) -> void:
 	var f: Fx = main.fx; var inn := w.places.inside(main.cam.cam.global_position); var o: Vector3 = pl.at(); f.rain_want = 0.0 if inn else rain; f.motes_want = .5 if inn else (.35 if rain < .1 and w.dark() < .3 else 0.0); var wood := w.ground(o.x, o.z).b; f.glows_want = clampf(w.dark() * 1.4 - .3, 0, 1) * (1.0 if wood > .3 or main.here == "glade" else .25) * (0.0 if inn or rain > .2 else 1.0); f.petals_want = 1.0 if absf(o.x + 18) < 22 and o.z > 40 and o.z < 205 and rain < .3 else 0.0
 	w.places.glow.light_energy = 1.6 * w.dark() if main.here == "glade" or absf(o.x + 330) < 120.0 else 0.0
+	Sound.loop("crowd", 0.0 if main.contest == null or not main.contest.K.at in ["show", "race"] else clampf(.16 + _cheer() * .5, 0, .8))
+	owl_ -= _dt
+	if owl_ < 0.0: owl_ = randf_range(14.0, 40.0); if w.dark() > .7 and rain < .4: var oa := randf() * TAU; Sound.play("owl", pl.at() + Vector3(cos(oa) * 30.0, 12.0, sin(oa) * 30.0), -4.0)
 	Sound.loop("rain", rain * (.35 if inn else .8)); Sound.loop("birds", (1.0 - w.dark()) * (1.0 - rain) * (.25 if inn else .55)); Sound.loop("crickets", w.dark() * (1.0 - rain) * (.2 if inn else .5)); Sound.loop("wind", clampf(absf(pl.pace()) / 16.0, 0, 1) * .5 + .08)
 	var wd := 99.0; for q in w.land.lines.river: wd = minf(wd, Vector2(q[0] - o.x, q[1] - o.z).length()) if absf(q[0] - o.x) < 60 else wd
 	Sound.loop("river", clampf(1.0 - wd / 55.0, 0, 1) * .6)

@@ -26,7 +26,7 @@ var stack := []
 var count := 0
 static var _mat: ShaderMaterial
 static func mat() -> ShaderMaterial:
-	if _mat == null: _mat = ShaderMaterial.new(); _mat.shader = load("res://shaders/build.gdshader"); _mat.set_shader_parameter("tex_a", load("res://assets/tex/build_a.webp")); _mat.set_shader_parameter("tex_n", load("res://assets/tex/build_n.webp"))
+	if _mat == null: _mat = ShaderMaterial.new(); _mat.shader = load("res://shaders/build.gdshader"); _mat.set_shader_parameter("tex_a", load("res://assets/tex/build_a.webp")); _mat.set_shader_parameter("tex_n", load("res://assets/tex/build_n.webp")); _mat.set_shader_parameter("straw_a", load("res://assets/tex/straw_a.webp")); _mat.set_shader_parameter("straw_n", load("res://assets/tex/straw_n.webp"))
 	return _mat
 func push(p: Vector3, turn := 0.0, tilt := 0.0) -> Make: stack.append(T); T = T * Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, tilt), p); return self
 func pop() -> Make: T = stack.pop_back(); return self

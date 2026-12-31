@@ -251,7 +251,12 @@ func stand(m: Make, p: Vector3, turn: float, len: float, rows: int, col: Color, 
 		for i in int(len / .62): crowd_seats[venue].append([m.T * Vector3(-len * .5 + .35 + i * .62, y, z - .05), turn])
 	m.box(Vector3(0, .75, .55), Vector3(len, 1.0, .06), Make.BOARD, col.darkened(.1)); m.box(Vector3(0, 1.28, .55), Vector3(len, .07, .12), Make.PAINT, WHITE)
 	if covered:
-		var back := -(rows - .3) * .85; var top := .5 + rows * .42; m.push(Vector3(0, 0, back), PI); m.wall(-len * .5, len * .5, -.4, top + 2.8, Make.BOARD, WHITE, [], true); m.pop()
+		var back := -(rows - .3) * .85; var top := .5 + rows * .42; m.push(Vector3(0, 0, back), PI); m.wall(-len * .5, len * .5, -.4, top + 2.8, Make.BOARD, WHITE, [], true)
+		# its back, which is what the road sees: painted panels, flower tubs and a name
+		var np := int(len / 6.0); for i in np: var x := -len * .5 + (i + .5) * len / np; m.box(Vector3(x, .75, .07), Vector3(len / np - .35, 1.7, .06), Make.BOARD, GREEN if i % 2 else col.darkened(.12)); m.box(Vector3(x, top + 1.9, .07), Vector3(len / np - .35, .5, .06), Make.BOARD, col.darkened(.12) if i % 2 else GREEN)
+		for i in np - 1: var x := -len * .5 + (i + 1.0) * len / np; m.box(Vector3(x, (top + 2.8) * .5, .10), Vector3(.22, top + 2.8, .16), Make.PAINT, GREEN)
+		for i in range(0, np, 2): var x := -len * .5 + (i + .5) * len / np; m.box(Vector3(x, .22, .85), Vector3(2.6, .55, .7), Make.WOOD, OAK); flowers_in(m.T * Vector3(x, .46, .85), 2.4, .55, 26, turn + PI, 500 + i, .9)
+		words("Thistlewick Show" if venue != "race" else "Larkmead Vale Races", m.T * Vector3(0, top * .5 + 1.55, .17), turn + PI, 1.15, GREEN.darkened(.15)); m.pop()
 		for i in int(len / 6.0) + 1: var x := -len * .5 + .1 + i * (len - .2) / int(len / 6.0); m.box(Vector3(x, (top + 2.8) * .5, back + .15), Vector3(.2, top + 2.8, .2), Make.PAINT, GREEN); m.beam(Vector3(x, top + 2.7, back + .1), Vector3(x, top + 3.4, 1.6), .14, .24, Make.PAINT, GREEN)
 		m.beam(Vector3(0, top + 2.95, back - .4), Vector3(0, top + 3.62, 2.0), len + .8, .1, Make.IRON, GREEN.lightened(.15)); m.count += 1; var n := int(len / 1.0); for i in n: var x0 := -len * .5 - .4 + (len + .8) * i / n; var x1 := x0 + (len + .8) / n; var ym := top + 3.55; m.quad(Vector3(x0, ym - .5, 2.02), Vector3(x1, ym - .5, 2.02), Vector3(x1, ym, 2.02), Vector3(x0, ym, 2.02), Make.CLOTH, col if i % 2 == 0 else WHITE, [Vector2(0, .5), Vector2(1, .5), Vector2(1, 0), Vector2(0, 0)], true)
 	m.pop(); w.solids.box(p.x - sin(turn) * (rows * .425 - .6), p.z - cos(turn) * (rows * .425 - .6), len * .5, rows * .425 + .6, turn); w.flora_bar(p, len + 4.0, rows * 2.0 + 6.0)

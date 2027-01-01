@@ -23,9 +23,9 @@ func _snap(dir: String, n: String, after: float) -> void:
 
 ## --update=now or --update=close, with --feed= a pretend page on this computer: the installed game replaces itself
 func _update(dir: String, out: PackedStringArray) -> void:
-	var how := Game.opt("update"); var u := Updates; var t := Time.get_ticks_msec()
+	var how := Game.opt("update"); var u := Updates; var t := Time.get_ticks_msec(); get_viewport().disable_3d = true      # this is about updating: a computer without a graphics card needs seconds for each picture
 	while u.state != u.FOUND and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
-	out.append("version %s, found %s, state %d" % [u.mine(), u.new_.get("version", "nothing"), u.state]); await _snap(dir, how + "_toast", 3.0)
+	out.append("version %s, found %s, state %d" % [u.mine(), u.new_.get("version", "nothing"), u.state]); get_viewport().disable_3d = how != "close"; await _snap(dir, how + "_toast", 3.0); get_viewport().disable_3d = true
 	m.menu.open("update"); await _snap(dir, how + "_page", 1.0); get_viewport().disable_3d = true; u.begin(how); t = Time.get_ticks_msec()      # without the picture: that machine needs seconds for each
 	if how == "close":      # leave halfway: the rest has to come after the game is gone
 		m.menu.back(); while u._have() == 0 and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame

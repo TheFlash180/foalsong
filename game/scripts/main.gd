@@ -33,10 +33,10 @@ func _ready() -> void:
 	pl = Player.new(w, Game.S.rider); pl.ctl = ctl; pl.main = self; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); boot.to(.75); await get_tree().process_frame
 	hud = Hud.new(self); add_child(hud); talk = Talk.new(self); add_child(talk); menu = Menu.new(self); add_child(menu); life = Life.new(self); add_child(life); await life.build(boot); tale = Tale.new(self); add_child(tale)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); boot.to(.95); place(); await get_tree().process_frame
-	Game.mark("everybody there, quality %d" % gfx.level); if not Game.has("shots"): get_viewport().disable_3d = false
+	Game.mark("everybody there, quality %d" % gfx.level); if not Game.has("shots") and not Game.has("update"): get_viewport().disable_3d = false
 	if Game.has("test"): if Game.testing: print("ready ms ", Time.get_ticks_msec())
 	if Game.has("test"): boot.queue_free(); hud.black.modulate.a = 0.0; phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
-	if DisplayServer.get_name() != "headless": await _warm(boot)
+	if DisplayServer.get_name() != "headless" and not Game.has("update"): await _warm(boot)
 	Game.mark("title"); trouble = Trouble.new(self); add_child(trouble); title(); boot.go()
 	if Game.straight: Game.straight = false; begin()
 	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))

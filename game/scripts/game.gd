@@ -78,7 +78,7 @@ func save_game() -> void:
 	if testing or not dirty: return
 	dirty = false
 	var f := FileAccess.open(path(set_.slot) + ".new", FileAccess.WRITE)
-	if f == null: return
+	if f == null: dirty = true; return     # could not write: try again at the next chance
 	var ok := f.store_string(JSON.stringify(S)) and f.get_error() == OK; f.close()
 	if not ok: dirty = true; return     # a full disk: the old one stays
 	var d := DirAccess.open("user://"); var n := path(set_.slot).get_file()

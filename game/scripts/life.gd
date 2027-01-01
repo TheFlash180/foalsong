@@ -120,25 +120,32 @@ var wetness := {}
 # --- what the horses do by themselves -------------------------------------------------------
 func _herd(dt: float) -> void:
 	for s: Steed in Steed.all:
-		if s == pl.steed or s.has_meta("own_mind"): continue
+		if s.has_meta("own_mind"): continue
+		_notice(s, dt); if s == pl.steed: continue
 		match s.busy:
 			"stall", "wait": s.set_meta("t", s.get_meta("t", 3.0) - dt); s.drive(dt, Vector2.ZERO); if s.get_meta("t") < 0.0: s.set_meta("t", randf_range(4, 12)); s.graze = 1.0 if randf() < .45 and s.graze < .5 else 0.0
 			"field": _wander(s, dt)
 			"led": _led(s, dt)
 			"come": _come(s, dt)
 			_: s.drive(dt, Vector2.ZERO)
+## a horse looks round at whoever comes, and pricks its ears
+func _notice(s: Steed, dt: float) -> void:
+	var a := s.h.anim; var v := pl.at() - s.position; var d := v.length(); var to := 0.0
+	if d < 8.0 and s != pl.steed and s.speed < .6 and s.graze < .5 and s.busy in ["stall", "wait", "field"]:
+		var g := wrapf(atan2(-v.x, -v.z) - s.yaw, -PI, PI); if absf(g) < 2.3: to = clampf(g, -.8, .8) * (.6 if s.busy == "stall" else 1.0) * smoothstep(1.3 * s.size(), 2.2 * s.size(), d)      # close by it keeps its head out of her way
+	a.neck_yaw = lerpf(a.neck_yaw, to, 1.0 - exp(-dt * 2.2))
 func _wander(s: Steed, dt: float) -> void:
 	s.set_meta("t", s.get_meta("t", 0.0) - dt); var f: Array = s.get_meta("field"); var g: Vector3 = s.get_meta("goal", s.position)
 	if s.get_meta("t") < 0.0: s.set_meta("t", randf_range(6, 22)); s.graze = 1.0 if randf() < .7 else 0.0; if s.graze < .5: s.set_meta("goal", w.places.at(f[0] + randf_range(-1, 1) * f[2], f[1] + randf_range(-1, 1) * f[3])); s.set_meta("fast", randf() < .22)
 	var d := Vector2(g.x - s.position.x, g.z - s.position.z); if s.graze > .5 or d.length() < 1.5: s.drive(dt, Vector2.ZERO)
 	else: s.drive(dt, d.normalized() * (.9 if s.get_meta("fast", false) else .45), .3 if s.get_meta("fast", false) and d.length() > 9.0 else 0.0)
 func _led(s: Steed, dt: float) -> void:
-	var b := pl.position + pl.global_basis.x * .75 + pl.global_basis.z * (.5 + s.size() * .55); var d := Vector2(b.x - s.position.x, b.z - s.position.z); s.graze = 0.0
+	var b := pl.position + pl.global_basis.x * .75 * pl.lead_side + pl.global_basis.z * (.5 + s.size() * .55); var d := Vector2(b.x - s.position.x, b.z - s.position.z); s.graze = 0.0
 	if s.position.distance_to(pl.position) > 9.0: pl.led = null; s.busy = "wait"; main.hud.note("The rope slipped", ""); return
 	if d.length() < .45 and pl.speed < .3: s.drive(dt, Vector2.ZERO)
 	else: s.drive(dt, d.normalized() * clampf(d.length() * .45, .2, 1.0), .15 if pl.speed > 4.2 and d.length() > 1.2 else 0.0)
 	if pl.speed > .5: train(s, "manners", dt * .06); s.D.joy = minf(100.0, s.D.joy + dt * .25); did(s, "lead", dt)
-	_rope(pl.global_transform * pl.who.anim.at("hand_r").origin, s.h.global_transform * s.h.anim.at("head", Vector3(0, -.16, -.14)))
+	_rope(pl.global_transform * pl.who.anim.at("hand_r" if pl.lead_side > 0.0 else "hand_l").origin, s.h.global_transform * s.h.anim.by("head", Vector3(0, -.20, -.16)))
 func _come(s: Steed, dt: float) -> void:
 	var d := Vector2(pl.position.x - s.position.x, pl.position.z - s.position.z); var t: float = s.get_meta("t", 0.0) + dt; s.set_meta("t", t); s.graze = 0.0
 	if d.length() < 2.6 or pl.mode != "foot": s.ghost = false; s.busy = "wait"; s.set_meta("t", 6.0); Sound.play("nicker", s.position + Vector3.UP * 1.6, -4.0); return
@@ -148,9 +155,9 @@ func _come(s: Steed, dt: float) -> void:
 var rope: MeshInstance3D
 var rope_t := 0.0
 func _rope(a: Vector3, b: Vector3) -> void:
-	if rope == null: rope = MeshInstance3D.new(); rope.mesh = ImmediateMesh.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(.86, .36, .50); m.roughness = .9; rope.material_override = m; add_child(rope)
+	if rope == null: rope = MeshInstance3D.new(); rope.mesh = ImmediateMesh.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(.86, .36, .50); m.roughness = .9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; rope.material_override = m; add_child(rope)
 	rope_t = .1; rope.visible = true; var im: ImmediateMesh = rope.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var c := get_viewport().get_camera_3d().global_position
-	for i in 13: var k := i / 12.0; var p := a.lerp(b, k) - Vector3(0, sin(k * PI) * .22, 0); var q := a.lerp(b, minf(k + .05, 1.0)) - Vector3(0, sin(minf(k + .05, 1.0) * PI) * .22, 0); var s := (q - p + (b - a) * .001).cross(c - p).normalized() * .011; im.surface_set_normal((c - p).normalized()); im.surface_add_vertex(p - s); im.surface_set_normal((c - p).normalized()); im.surface_add_vertex(p + s)
+	for i in 13: var k := i / 12.0; var p := a.lerp(b, k) - Vector3(0, sin(k * PI) * .22, 0); var q := a.lerp(b, minf(k + .05, 1.0)) - Vector3(0, sin(minf(k + .05, 1.0) * PI) * .22, 0); var s := (q - p + (b - a) * .001).cross(c - p).normalized() * .013; im.surface_set_normal((c - p).normalized()); im.surface_add_vertex(p - s); im.surface_set_normal((c - p).normalized()); im.surface_add_vertex(p + s)
 	im.surface_end()
 ## stall doors open for whoever comes with a horse, and for her
 func _doors() -> void:
@@ -258,7 +265,7 @@ func treat(s: Steed = null) -> void:
 func feed_treat(s: Steed, k: String) -> void: s.D.food = minf(100.0, s.D.food + 4.0); Sound.play("eat", s.position + Vector3.UP, 0.0); s.h.anim.mouth = .6; var n := done_today(s, "treat"); did(s, "treat"); fond(s, 1.2 if n < 3 else .2); main.hud.note("%s liked the %s" % [s.D.name, FEED[k][0].to_lower()], ""); main.tale.step("treat", s)
 func pat(s: Steed) -> void:
 	if pl.mode == "ride": pl.pat_t = 1.4
-	else: pl.face_to = atan2(pl.position.x - s.position.x, pl.position.z - s.position.z); pl.who.anim.play("hop" if false else "wave", 1.0)
+	else: pl.stroke(s)
 	var n := done_today(s, "pat"); did(s, "pat"); Sound.play("pat", s.position + Vector3.UP * 1.4, -4.0); if randf() < .4: Sound.play("nicker", s.position + Vector3.UP * 1.6, -6.0)
 	fond(s, .6 if n < 6 else .05)
 func muck(s: Steed) -> void: await job("dig", 3.6, "straw"); s.D.bed = 100.0; did(s, "muck"); fond(s, .4); main.hud.note("Fresh straw", ""); main.tale.step("muck", s)
@@ -266,7 +273,7 @@ func lead(s: Steed) -> void:
 	if pl.hold != "": pl.put_down()
 	if s.D.look.tack.head == "none": var t: Dictionary = s.D.look.tack; t.head = "halter"; s.h.tack.wear(t)
 	if pl.led and pl.led != s: let_go()
-	s.ghost = false; pl.led = s; s.busy = "led"; Sound.play("leather", s.position + Vector3.UP, -8.0)
+	s.ghost = false; pl.led = s; pl.lead_side = 1.0 if (pl.global_transform.affine_inverse() * (s.position + s.fwd() * .5 * s.size())).x > -.15 else -1.0; s.busy = "led"; Sound.play("leather", s.position + Vector3.UP, -8.0)
 func let_go() -> void: if pl.led: var s := pl.led; pl.led = null; var st: Dictionary = s.get_meta("stall", {}); s.busy = "stall" if st.size() and s.position.distance_to(st.at) < 2.2 else "wait"; s.set_meta("t", 4.0)
 func tack_up(s: Steed) -> void:
 	var t: Dictionary = s.D.look.get("tack", {}); var keep := s.D.get("gear", {}) as Dictionary; var g: Dictionary = Tack.fresh(); g.merge(keep, true); if t.has("set"): g = t

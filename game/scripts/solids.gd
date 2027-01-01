@@ -43,8 +43,8 @@ func push(p: Vector3, r: float, tall := 1.6) -> Vector4:
 					x += (nu * s[4] + nv * s[5]) * o; z += (-nu * s[5] + nv * s[4]) * o; if o > hit: hit = o; what = s[8]
 	return Vector4(x, z, hit, what)
 ## how far along a line of sight nothing solid stands, 0 to 1
-func clear(a: Vector3, b: Vector3, r := .2) -> float:
-	var n := int(ceil(a.distance_to(b) / .35))
+func clear(a: Vector3, b: Vector3, r := .2, step := .35) -> float:
+	var n := int(ceil(a.distance_to(b) / step))
 	for i in range(1, n + 1): var k := float(i) / n; var p := a.lerp(b, k); if push(p - Vector3(0, .1, 0), r, .2).z > 0.0: return float(i - 1) / n
 	return 1.0
 func vacant(x: float, z: float, r: float) -> bool: return push(Vector3(x, 0, z), r, 90.0).z == 0.0

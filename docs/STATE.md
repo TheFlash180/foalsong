@@ -9,6 +9,8 @@
 - **Smoothness (0.4.1):** pictures can't show a jerk, so `jolt` measures how suddenly each part of horse, rider and camera changes speed, and `smooth` rides with pictures of uneven length. The body sinks for a hoof out of reach only slowly (`sag` in `horse_anim.gd`), the legs give softly, and take-off and landing are carried over (`fade`). The camera goes exactly with the horse.
 - **Getting on and off:** `PersonAnim.climb`, driven by `Player._up` and `_down`.
 - **Updates:** the copy that fetches after closing (`--fetch`) counts as `Game.testing`; until 0.4.0 that switched it off on the real page. The Build action now checks it there, and "Live update" with few `frames` closes the game mid-download.
+- **Points on a horse:** `h.anim.by(bone, offset)` is measured from the bone, `h.anim.at(bone, p)` takes a point of the horse at rest. Mixing them up hid the lead rope until 0.4.3.
+- **Biscuit is horse number 1** in the story, never "the one called Biscuit".
 - **Taking her off a horse (0.4.2):** only through `Player.stand()` (at once) or `get_off` (the climb); `settle()` before moving her or the horse elsewhere. `Player._whole` repairs a mismatch and counts it in `healed`, which the `monkey` test wants to stay 0.
 - **Make-up** is painted in the skin picture's own space (`tools/make_makeup.py`, `skin.gdshader`), never by place in the head: faces change shape.
 - **Leaves:** the engine turns the normal of a card's back; `leaves.gdshader` turns it back.

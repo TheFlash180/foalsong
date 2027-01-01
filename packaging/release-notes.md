@@ -1,3 +1,14 @@
+**Foalsong 0.4.3**
+
+- **Horses notice you:** they turn their heads and look at you when you come near.
+- **Stroking a horse** is a hand on its neck now, or on its nose. It used to be a wave.
+- **The lead rope** can be seen at last, from her hand to the halter, and she changes hands when the horse is on her other side.
+- **The camera** no longer goes through a wall when she stands with her back to it. It rises and looks down instead.
+- **The gold marker** sits at the edge of the picture with an arrow when the way is behind you, and no longer lies about on the racecourse.
+- **Night:** lanterns over the barn doors, and softer, truer colours.
+- **The old glade** has real stones with moss on them.
+- **Also fixed:** a foal named Biscuit stopped the story, closing the window forgot the last half minute of your way, and the controller no longer plays Foalsong while you are in another program.
+
 **Foalsong 0.4.2**
 
 - **The rider stuck in the horse is fixed:** naming a new foal while riding left her in the saddle and sent an invisible girl walking. Going to bed, travelling or entering a class halfway on or off a horse could do much the same. A robot now plays thousands of random moves to look for such things.

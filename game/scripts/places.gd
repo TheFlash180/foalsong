@@ -30,6 +30,12 @@ func prop(name_: String, p: Vector3, turn := 0.0, s := 1.0, solid := 0.0, tall :
 	var n: Node3D = props[name_].instantiate(); add_child(n); n.position = p; n.rotation.y = turn; n.scale = Vector3.ONE * s; if solid > 0.0: w.solids.ring(p.x, p.z, solid, p.y - 1.0, p.y + tall)
 	for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 60.0 * maxf(s, 1.0)
 	return n
+## a real surface for a stone, sharp from close by
+func stone(n: Node3D, moss := .6) -> void:
+	for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in q.mesh.get_surface_count():
+			var was: BaseMaterial3D = q.mesh.surface_get_material(i) as BaseMaterial3D; var m := ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader"); m.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp")); m.set_shader_parameter("moss", moss); if was: m.set_shader_parameter("own", was.albedo_texture)
+			q.set_surface_override_material(i, m)
 func words(t: String, p: Vector3, turn: float, size: float, col := Color(.98, .95, .88), back := false) -> void:
 	for k in ([0.0, PI] if back else [0.0]): var l := Label3D.new(); l.text = t; l.font = font; l.font_size = 96; l.pixel_size = size / 96.0; l.modulate = col; l.outline_size = 0; l.shaded = true; l.position = p; l.rotation.y = turn + k; l.double_sided = false; l.visibility_range_end = 140.0; l.position += Vector3(sin(turn + k), 0, cos(turn + k)) * .045; add_child(l)
 func lamp(p: Vector3, reach := 9.0, power := 1.6, col := Color(1.0, .76, .46)) -> void: var l := OmniLight3D.new(); l.position = p; l.omni_range = reach; l.light_energy = 0.0; l.light_color = col; l.omni_attenuation = 1.2; l.set_meta("power", power); l.distance_fade_enabled = true; l.distance_fade_begin = 60.0; l.distance_fade_length = 20.0; add_child(l); lamps.append(l)
@@ -146,6 +152,8 @@ func barn(name_: String, p: Vector3, turn: float, n: int, skin: int, col: Color,
 	for s in [-1.0, 1.0]: w.solids.wall(f.call(-hx, s * hz), f.call(hx, s * hz), .12); w.solids.wall(f.call(s * hx, -hz), f.call(s * hx, -1.85), .12); w.solids.wall(f.call(s * hx, 1.85), f.call(s * hx, hz), .12)
 	w.solids.wall(f.call(-hx + .8, hz - .6), f.call(-hx + 4.4, hz - .6), .45)
 	for i in range(0, n + 1, 2): var x := -hx + 3.0 + 4.0 * i; m.pole(Vector3(x, 3.4, 0), Vector3(x, 2.95, 0), .01, .01, Make.METAL, Color(.2, .2, .2)); m.pole(Vector3(x, 2.7, 0), Vector3(x, 2.95, 0), .16, .05, Make.METAL, Color(.18, .22, .2)); m.pole(Vector3(x, 2.62, 0), Vector3(x, 2.72, 0), .07, .09, Make.LAMP, Color(1.0, .82, .55)); lamp(m.T * Vector3(x, 2.5, 0), 9.0, 1.5); lamps[-1].set_meta("low", .55)
+	for s in [-1.0, 1.0]:      # a lantern over each door, so the red shows at night
+		var y := 3.95; m.beam(Vector3(s * hx, y + .18, 0), Vector3(s * (hx + .62), y + .24, 0), .03, .03, Make.METAL, Color(.14, .15, .15)); m.pole(Vector3(s * (hx + .58), y - .02, 0), Vector3(s * (hx + .58), y + .22, 0), .20, .05, Make.METAL, Color(.14, .15, .15)); m.pole(Vector3(s * (hx + .58), y - .11, 0), Vector3(s * (hx + .58), y - .01, 0), .07, .09, Make.LAMP, Color(1.0, .82, .55)); lamp(m.T * Vector3(s * (hx + .95), y - .1, 0), 12.0, 2.4)
 	insides.append([m.T.affine_inverse(), hx, hz]); w.flora_bar(p, L if absf(cos(turn)) > .7 else 13.0, 13.0 if absf(cos(turn)) > .7 else L); m.pop(); boards(m)
 var insides := []
 func inside(p: Vector3) -> bool:
@@ -321,8 +329,8 @@ func stud() -> void:
 	boards(m); for q in [["wooden_barrels_01", 283.5, 340.6, 1.0, .6], ["planter_pot_clay", 285.9, 335.2, 1.5, .25], ["planter_pot_clay", 285.9, 328.8, 1.5, .25], ["wooden_bucket_01", 278, 336, 1.0, .2]]: prop(q[0], at(q[1], q[2]), q[1], q[3], q[4])
 	flowers_in(at(285.9, 335.2, .42), .35, .35, 7, 0, 31); flowers_in(at(285.9, 328.8, .42), .35, .35, 7, 0, 32); spots.append(["stud", at(281, 332), 4.0])
 func glade() -> void:
-	var c := Vector2(-330, -560); for i in 9: var p := c + Vector2.from_angle(TAU * i / 9.0) * 11.0; var n := prop("namaqualand_boulder_02", at(p.x, p.y, -.4), i * 1.3, 1.0, .7, 3.0); n.scale = Vector3(.8, 2.1 + .5 * sin(i * 2.0), .8); for q in n.find_children("*", "GeometryInstance3D", true, false): q.visibility_range_end = 200.0
-	for i in 5: var p := c + Vector2.from_angle(TAU * i / 5.0 + .4) * 19.0; prop("rock_moss_set_01", at(p.x, p.y), i, 1.6)
+	var c := Vector2(-330, -560); for i in 9: var p := c + Vector2.from_angle(TAU * i / 9.0) * 11.0; var n := prop("namaqualand_boulder_02", at(p.x, p.y, -.4), i * 1.3, 1.0, .7, 3.0); n.scale = Vector3(.8, 2.1 + .5 * sin(i * 2.0), .8); stone(n, .45); for q in n.find_children("*", "GeometryInstance3D", true, false): q.visibility_range_end = 200.0
+	for i in 5: var p := c + Vector2.from_angle(TAU * i / 5.0 + .4) * 19.0; stone(prop("rock_moss_set_01", at(p.x, p.y), i, 1.6), .8)
 	flowers_in(at(c.x, c.y), 15, 15, 420, 0, 12, .8); spots.append(["glade", at(c.x, c.y), 9.0]); glow = OmniLight3D.new(); glow.position = at(c.x, c.y, 2.5); glow.omni_range = 26.0; glow.light_color = Color(.70, .62, 1.0); glow.light_energy = 0.0; add_child(glow)
 var glow: OmniLight3D
 func roads() -> void:

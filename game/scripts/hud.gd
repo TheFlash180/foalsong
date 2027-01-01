@@ -162,9 +162,11 @@ class Marks extends Control:
 			if a <= .01: continue
 			var behind := cam.is_position_behind(at); var s := cam.unproject_position(at); var k := size.x / maxf(get_viewport_rect().size.x, 1.0); s *= k
 			var c := size * .5; var e := size * .5 - Vector2(70, 80)
-			if behind: s = c - (s - c); s = c + (s - c).normalized() * 9999.0 if (s - c).length() > 1.0 else c + Vector2(0, 9999)
-			# kept above the line where the lessons are
-			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / (e.y if o.y < 0.0 else size.y * .24)); if over > 1.0: o /= over; a *= .8
+			var lo := cam.global_transform.affine_inverse() * at; var o := s - c; var side := 0.0
+			# not in the picture: at the edge on the side to turn to, with an arrow
+			if behind or absf(o.x) > e.x: side = 1.0 if lo.x >= 0.0 else -1.0; o = Vector2(side * e.x, clampf(o.y, -e.y * .5, size.y * .1) if not behind else size.y * .1)
+			o.y = clampf(o.y, -e.y, size.y * .24)
+			if side != 0.0: var tip := c + o + Vector2(side * 30.0, 0); draw_colored_polygon([tip, tip + Vector2(-side * 11.0, -9.0), tip + Vector2(-side * 11.0, 9.0)], Color(m.get("col", Ui.GOLD), a))
 			s = c + o; var col: Color = Color(m.get("col", Ui.GOLD), a); var q := 8.0
 			if m.has("way"):      # a pin, not a diamond: this one is the player's own
 				var pin := func(r: float, tip: float, cl: Color) -> void: draw_circle(s + Vector2(0, -7), r, cl); draw_colored_polygon([s + Vector2(-r * .82, -4.0), s + Vector2(r * .82, -4.0), s + Vector2(0, tip)], cl)

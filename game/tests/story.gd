@@ -19,7 +19,7 @@ func _ready() -> void:
 		if Menu.TABS.has(p): for i in Menu.TABS[p].size(): m.menu._tab(i); await get_tree().process_frame
 		if p == "tack": m.menu._gear("saddle", "western"); m.menu._coat("dye", "ff7ab8")
 		if p == "you": for i in 5: m.menu._dice()
-		if p == "name": m.menu.naming = f.D; m.menu.typed = "Star"; m.menu._named()
+		if p == "name": m.menu.naming = f.D; m.menu.typed = "Biscuit"; m.menu._named()
 		else: m.menu.close()
 		await get_tree().process_frame; ok(m.menu.page == "", "page " + p); await w(.1)
 	Game.S.hour = 23.0; Game.world.set_time(23.0); pl.put(P.at(-330, -526), 0.0); await w(1.5); ok(T.uni != null, "something in the glade"); pl.auto_ = Vector2(0, -.45); var t := 0.0; while pl.position.distance_to(T.uni.position) > 2.6 and t < 40.0: await w(.2); t += .2

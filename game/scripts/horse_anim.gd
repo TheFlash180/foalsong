@@ -273,4 +273,6 @@ func _send() -> void:
 		var bl := Vector3(0, .10, 1.0) * clampf(absf(speed) / 9.0, 0, 1.4); h.mane.set_shader_parameter("blow", bl); h.tailm.set_shader_parameter("blow", bl * .5); h.mane.set_shader_parameter("bounce", clampf(-bobv * .5, -1, 1)); h.eye.set_shader_parameter("shut", maxf(shut, 1.0 if fposmod(t, 4.3) < .13 else 0.0))
 
 ## where a point of a bone's resting place is now, in the horse's node
+## a point near a bone, measured from the bone
+func by(bone: String, o: Vector3) -> Vector3: return at(bone, J[I[bone]] + o)
 func at(bone: String, p: Vector3) -> Vector3: var i: int = I[bone]; return gp[i] + gb[i] * (p - J[i])

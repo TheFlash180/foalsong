@@ -74,7 +74,7 @@ func _beacon(dt: float) -> void:
 	var a: Vector2 = st.at; var g: Vector3 = w.places.at(a.x, a.y, st.get("up", 2.2)); var d := g.distance_to(pl.at()); beacon.visible = d > 3.5; var k := clampf(d / 20.0, .75, 3.6)
 	var to := g + Vector3(0, .75 + k * .55 + d * .035 + .16 * sin(main.clock * 3.6), 0); beacon.position = to if beacon.position.distance_to(to) > 60.0 or not beacon.has_meta("on") else beacon.position.lerp(to, 1.0 - exp(-dt * 9.0)); beacon.set_meta("on", true); beacon.scale = Vector3.ONE * k; beacon.rotation.y += dt * 1.8
 func goals() -> Array:
-	var o := []; if phase == "done" or i >= steps.size(): return o
+	var o := []; if phase == "done" or i >= steps.size() or kind in ["race", "chase"]: return o      # on a racecourse the rails show the way
 	for q in 2: if i + q < steps.size() and steps[i + q].has("at") and not (q == 1 and kind in ["dressage", "reining", "hand", "rings", "archery"]): var a: Vector2 = steps[i + q].at; o.append({"at": w.places.at(a.x, a.y, steps[i + q].get("up", 2.2)), "col": Ui.GOLD if q == 0 else Color(Ui.PALE, .55), "fill": q == 0})
 	return o
 func note(t: String, secs := 1.6) -> void: watch = [t, main.clock + secs]

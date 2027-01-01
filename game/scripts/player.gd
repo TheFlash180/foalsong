@@ -32,7 +32,7 @@ func _process(dt: float) -> void:
 	if auto_ != Vector2.ZERO: dir = auto_
 	_whole()
 	match mode:
-		"foot": drive(dt, dir, ctl.strength("go") if free else 0.0)
+		"foot": _stroking(dt); _leading(dt); drive(dt, dir, ctl.strength("go") if free else 0.0)
 		"up": _up(dt)
 		"down": _down(dt)
 		"ride":
@@ -52,6 +52,35 @@ func _process(dt: float) -> void:
 	if carried: _carry()
 	RenderingServer.global_shader_parameter_set("g_player", Vector4(at().x, at().y, at().z, 1.5 if mode == "ride" else .55))
 
+## the hand that holds the lead rope, in front of her and a little out
+var lead_w := 0.0
+var lead_side := 1.0            # the horse goes on the side it was on when she took the rope
+func _leading(dt: float) -> void:
+	if led == null and lead_w <= 0.0 or fond_t > 0.0: return
+	# she turned and the horse is on her other side now: she changes hands
+	var over := led != null and (global_transform.affine_inverse() * (led.position + led.fwd() * .5 * led.size())).x * lead_side < -.3
+	lead_w = move_toward(lead_w, 1.0 if led and not over else 0.0, dt * 4.0); if over and lead_w <= 0.0: lead_side = -lead_side
+	var at_ := Vector3(.33 * lead_side, 1.06 + .015 * sin(who.anim.phase * TAU * 2.0), -.20); var k := smoothstep(0.0, 1.0, lead_w)
+	if lead_side > 0.0: who.anim.hand_r = at_; who.anim.hand_w = Vector2(0, k); who.anim.grip = Vector2(0, lead_w)
+	else: who.anim.hand_l = at_; who.anim.hand_w = Vector2(k, 0); who.anim.grip = Vector2(lead_w, 0)
+## a hand on its neck, long and calm. Her side of the neck, and only as far as her arm reaches
+var fond_: Steed
+var fond_t := 0.0
+func stroke(s: Steed) -> void: fond_ = s; fond_t = 2.0
+func _stroking(dt: float) -> void:
+	if fond_t <= 0.0: return
+	fond_t -= dt
+	if speed > .4 or not is_instance_valid(fond_) or fond_ == led or fond_t <= 0.0: fond_t = 0.0; who.anim.hand_w = Vector2.ZERO; face_to = INF; skip_ = null; return
+	var h := fond_.h; var k := fond_.size(); var l := fond_.global_transform.affine_inverse() * global_position; var sg := -1.0 if l.x < 0.0 else 1.0; var on := smoothstep(0.0, .5, fond_t) * smoothstep(2.0, 1.5, fond_t)
+	var p: Vector3; var ahead := l.z < -.9 * k and absf(l.x) < .45 * k; var behind := l.z > .4 * k and absf(l.x) < .45 * k
+	# a step closer for as long as it lasts: to its shoulder, if that is free
+	if not ahead and not behind and absf(l.x) < 1.3 * k and absf(l.z) < 1.5 * k:
+		var to := fond_.global_transform * Vector3(sg * lerpf(.28 + .41 * k, .34 + .25 * k, on), 0, clampf(l.z, -.42 * k, .1 * k)); var q := w.solids.push(Vector3(to.x, position.y, to.z), .24)
+		if q.z < .01: skip_ = fond_; position.x = move_toward(position.x, to.x, dt * .9); position.z = move_toward(position.z, to.z, dt * .9)
+	face_to = fond_.yaw + sg * PI * .5 - sg * .30 if not ahead and not behind else fond_.yaw + (PI if ahead else 0.0)
+	var z := -.42 + .10 * sin(fond_t * 4.2); p = h.global_transform * (h.anim.by("head", Vector3(0, -.16, -.34)) if ahead else Vector3(0, h.back_y(.5) - .06, .62) if behind else Vector3(sg * .20, h.back_y(z) - .10, z)); var at_ := who.global_transform.affine_inverse() * p; var sh := who.anim.at("upperarm_r").origin; var v := at_ - sh
+	who.anim.hand_r = sh + v.limit_length(.54); who.anim.hand_w = Vector2(0, on * clampf((.95 - v.length()) / .2, 0.0, 1.0))
+
 func _carry() -> void:
 	var h := who.anim.at("hand_r"); carried.global_position = who.global_transform * h.origin - Vector3(0, carried.get_meta("drop", .32), 0)
 func take(what: String, node: Node3D) -> void:
@@ -67,7 +96,7 @@ func sit(s: Steed) -> void:
 	mounted.emit()
 func get_on(s: Steed) -> void:
 	if mode != "foot": return
-	put_down(); led = null; steed = s; mode = "up"; t = 0.0; from = global_transform; s.busy = "held"; s.graze = 0.0; skip_ = s; who.anim.speed = 0.0; Sound.play("leather", s.position + Vector3.UP, -6.0)
+	fond_t = 0.0; lead_w = 0.0; who.anim.grip = Vector2.ZERO; who.anim.hand_w = Vector2.ZERO; put_down(); led = null; steed = s; mode = "up"; t = 0.0; from = global_transform; s.busy = "held"; s.graze = 0.0; skip_ = s; who.anim.speed = 0.0; Sound.play("leather", s.position + Vector3.UP, -6.0)
 	var l := s.global_transform.affine_inverse() * position; side_ = -1.0 if l.x < 0.0 else 1.0; from = Transform3D(Basis(Vector3.UP, s.yaw + PI * .5 * side_), s.position + s.global_basis.x * side_ * .62 * s.size() + s.fwd() * .1); from.origin.y = w.level(from.origin.x, from.origin.z)
 ## on her own feet at once, whatever she was doing. Everything that takes her off a horse without the climb comes through here:
 ## where it was copied instead, one copy forgot to take her out of the saddle, and a player walked off without a body
@@ -82,6 +111,7 @@ func stand() -> void:
 	if s and s.busy in ["", "held"]: s.busy = "wait"
 ## halfway up or down: be there. Before anything that moves her or her horse somewhere else
 func settle() -> void:
+	if fond_t > 0.0: fond_t = 0.0; who.anim.hand_w = Vector2.ZERO; face_to = INF; skip_ = null
 	if mode == "up" and steed: sit(steed)
 	elif mode == "down": stand()
 ## should all else fail, she is put right within a frame, and it is written down

@@ -26,7 +26,7 @@ var tight := 0.0                # a contest keeps it behind the horse
 var lead := Vector3.ZERO        # looks a little ahead: the next fence
 func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; player.cam = self; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _ready() -> void: cam = Camera3D.new(); cam.far = 5000; cam.near = .06; cam.fov = fov; add_child(cam); cam.current = true; process_priority = 10; snap()
-func snap() -> void: yaw = p.heading(); pitch = -.16; dist = _far(); target = _aim(); slip = Vector2.ZERO; aim_was = Vector2(target.x, target.z); near_ = 1.0; lead = Vector3.ZERO
+func snap() -> void: yaw = p.heading(); pitch = -.16; dist = _far(); target = _aim(); slip = Vector2.ZERO; aim_was = Vector2(target.x, target.z); near_ = 1.0; over = 0.0; lead = Vector3.ZERO
 func _far() -> float: return ((3.7 + p.steed.size() * .9 + clampf(p.steed.speed / 14.0, 0, 1) * 1.3) if p.steed else 3.0) * zoom
 func _aim() -> Vector3: return p.at() + Vector3(0, (1.62 * p.steed.size() + .25) if p.steed else 1.32, 0)
 func _process(dt: float) -> void:
@@ -50,15 +50,18 @@ func _process(dt: float) -> void:
 	var here := Vector2(aim.x, aim.z); var hop := here - aim_was; aim_was = here
 	if hop.length() > absf(v) * dt * 1.5 + .12: slip -= hop
 	slip *= exp(-dt * 7.0); target.x = here.x + slip.x; target.z = here.y + slip.y; target.y = lerpf(target.y, aim.y, 1.0 - exp(-dt * (5.0 if p.steed and not p.steed.air else 7.0)))
-	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var out := b.z * dist; var at := target + out; var w := p.w
-	var free := 1.0; if w.places.inside(target) or w.places.inside(at): free = clampf(w.solids.clear(target, at, .16), .28, 1.0)
-	else: free = clampf(w.solids.clear(target, at, .12), .4, 1.0)
-	near_ = lerpf(near_, free, 1.0 - exp(-dt * ((22.0 if w.places.inside(target) else 9.0) if free < near_ else 2.0))); at = target + out * near_; at.y = maxf(at.y, w.level(at.x, at.z) + .35)
+	var w := p.w; var inn: bool = w.places.inside(target)
+	# with a wall right behind her there is no room back there: it rises and looks down over her instead
+	var flat := target + Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch).z * dist; var least := .36 if p.steed == null else .45; var room: float = w.solids.clear(target, flat, .16, .12); over = lerpf(over, smoothstep(least + .12, least - .08, room), 1.0 - exp(-dt * 9.0))
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lerpf(pitch, -1.28, over)); var out := b.z * dist; var at := target + out
+	var free := clampf(w.solids.clear(target, at, .14, .12), lerpf(least, .25, over), 1.0)
+	near_ = lerpf(near_, free, 1.0 - exp(-dt * ((22.0 if inn else 9.0) if free < near_ else 2.0))); at = target + out * near_; at.y = maxf(at.y, w.level(at.x, at.z) + .35)
 	if w.depth(at.x, at.z) > 0.0: at.y = maxf(at.y, w.water_y + .35)
 	if w.places.inside(at): at.y = minf(at.y, w.level(at.x, at.z) + 3.1)
 	shake = maxf(0.0, shake - dt * 1.6); var sh := shake * shake * shake_scale * .35; var j := Vector3(sin(clock * 47.0), sin(clock * 53.0 + 1.0), 0) * sh
 	cam.position = at + b * j * .5; cam.basis = Basis.looking_at((target - cam.position).normalized(), Vector3.UP) * Basis.from_euler(j * .12)
 	var fast := clampf((absf(v) - 7.0) / 8.0, 0, 1) if p.steed else 0.0; cam.fov = lerpf(cam.fov, fov + fast * 13.0 * rush, 1.0 - exp(-dt * 2.5))
 var back_t := 0.0
+var over := 0.0
 var slip := Vector2.ZERO
 var aim_was := Vector2.ZERO

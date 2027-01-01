@@ -23,6 +23,16 @@ func _ready() -> void:
 	for s in Game.opt("shots").split(","):
 		match s:
 			"title": m.phase = "title"; m.title(); await w(3.2); await pic(s); m.menu.page = ""; m.menu.root.visible = false; m.cam.held = Callable(); m.phase = "play"; m.pl.frozen = false; m.hud.hidden = false; m.hud.root.visible = true; Game.world.set_time(9.0); Game.S.hour = 9.0
+			"notice":
+				h.put(P.at(-2, 20), PI * .2); h.busy = "wait"; h.graze = 0.0; h.set_meta("t", 9.0); pl.put(h.position + h.fwd() * 2.2 + h.global_basis.x.normalized() * 2.0, 0.0); await w(2.2); m.cam.yaw = h.yaw + PI - .5; m.cam.pitch = -.1; await w(.1); await pic(s)
+			"rope", "rope2":
+				var fq: Steed = h if s == "rope" else L.herd.values()[-1]; fq.put(P.at(-2, 20), PI * .2); pl.put(h.position + h.fwd() * .9 + h.global_basis.x.normalized() * -1.0, h.yaw); L.lead(fq); await w(.3); m.ctl.fake.move = Vector2(0, -.6); m.cam.yaw = h.yaw; await w(1.4); m.cam.yaw = h.yaw + PI * .62; m.cam.pitch = -.1; await w(1.0); await pic(s); m.ctl.fake.clear(); L.let_go()
+			"corner":
+				pl.put(P.at(22, -17.2), 0.0); await w(.2); m.cam.yaw = 0.0; m.cam.pitch = -.15; m.cam.idle = 0.0; await w(.8); m.cam.idle = 0.0; await pic(s)
+			"stroke3":
+				h.put(P.at(-2, 20), PI * .2); h.busy = "wait"; h.graze = 0.0; pl.put(h.position + h.fwd() * 1.75, 0.0); await w(.2); L.pat(h); await w(.9); m.cam.yaw = h.yaw + PI * .5; m.cam.pitch = -.1; m.cam.idle = 0.0; pl.fond_t = 1.0; await w(.15); await pic(s)
+			"stroke", "stroke2":
+				h.put(P.at(-2, 20), PI * .2); h.busy = "wait"; h.graze = 0.0; var fo := h.fwd(); var ri := h.global_basis.x.normalized() * (-1.0 if s == "stroke" else 1.0); pl.put(h.position + fo * .35 + ri * .95, 0.0); await w(.2); L.pat(h); await w(.9); m.cam.yaw = h.yaw + PI + (-.9 if s == "stroke" else .9); m.cam.pitch = -.1; m.cam.zoom = .8; m.cam.idle = 0.0; m.cam.near_ = 1.0; pl.fond_t = 1.0; await w(.15); await pic(s); m.cam.zoom = 1.0
 			"yard": pl.put(P.at(-14, -6), -PI * .4); m.cam.snap(); await w(.8); pl.auto_ = Vector2(.9, -.1); await w(.8); await pic(s); pl.auto_ = Vector2.ZERO
 			"gran": pl.put(P.at(-24.6, -21.2), PI * .5); m.cam.snap(); await w(.6); m.talk.say("Gran", ["There you are, Unicorn! Up with the larks. That's how the farm got its name."], L.folk.gran); await w(.1); await pic(s)
 			"barn": var st: Dictionary = h.get_meta("stall"); pl.put(P.at(st.front.x, st.front.z), atan2(-(st.at.x - st.front.x), -(st.at.z - st.front.z))); m.cam.snap(); await w(1.0); await pic(s)

@@ -33,6 +33,7 @@ func has(k: String) -> bool: return opts.has(k)
 func _exit_tree() -> void:
 	if not testing: Trouble.done()
 func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST and main and is_instance_valid(main) and not testing: main.remember(); dirty = true      # where she is now, not half a minute ago
 	if w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_APPLICATION_FOCUS_OUT: save_game()
 	if w == NOTIFICATION_WM_CLOSE_REQUEST: save_options()
 

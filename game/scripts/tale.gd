@@ -14,7 +14,7 @@ var n: int:
 	set(v): Game.S.story = v; Game.dirty = true
 const GOALS := ["Talk to Gran, in the yard", "Groom Biscuit, in the big barn", "Fetch feed for Biscuit from the feed room", "Get on Biscuit, and ride", "Ride to Willowmere Stud, or use the map", "Choose your foal at Willowmere", "Settle {foal} in: fetch some feed", "The day is done. Go to bed, in the house", "Enter a class at Thistlewick showground", "Win a rosette", "Look after {foal} every day until it is big enough to ride", "Ride {foal} for the first time", "Win a medal at National level", "Win a medal at World level", ""]
 func foal() -> Dictionary:
-	for q in Game.S.horses: if q.name != "Biscuit": return q
+	for q in Game.S.horses: if q.id != 1: return q      # Biscuit is always the first; a foal may well be given his name
 	return {}
 func goal() -> String:
 	if n >= GOALS.size(): return ""
@@ -57,7 +57,7 @@ func practice() -> void:
 var hint_ride := 0
 ## something was done: does the story go on?
 func step(what: String, x: Variant = null) -> void:
-	var b = x is Steed and x.D.name == "Biscuit"; var mine = x is Steed and x.D == foal()
+	var b = x is Steed and x.D.id == 1; var mine = x is Steed and x.D == foal()
 	match what:
 		"groom": if n == 1 and b: n = 2; await say("gran", ["There, he looks like a horse again! Now his breakfast. The feed room is at the end of the barn.", "Hay for every day, oats for hard work. Carry it to him and he'll do the rest."])
 		"feed":

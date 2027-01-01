@@ -1,0 +1,36 @@
+# Puts an older release on a real Windows machine and lets it update itself from the public download page, as a player's copy does.
+name: Live update
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: The older version to start from
+        default: "0.2.0"
+permissions: {}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install the old one, let it update
+        shell: pwsh
+        env: { FROM: "${{ inputs.from }}" }
+        run: |
+          $ProgressPreference = 'SilentlyContinue'; $home_ = 'https://github.com/TheFlash180/foalsong/releases'
+          if ($env:FROM -notmatch '^\d+\.\d+\.\d+$') { "not a version"; exit 1 }
+          Invoke-WebRequest "$home_/download/v$env:FROM/Foalsong-Setup.exe" -OutFile old.exe
+          $new = (Invoke-WebRequest "$home_/latest/download/latest.json" -OutFile l.json -PassThru) | ForEach-Object { (Get-Content l.json -Raw | ConvertFrom-Json).version }
+          function Version_ { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Foalsong' -ErrorAction SilentlyContinue).DisplayVersion }
+          Start-Process .\old.exe -ArgumentList '/S' -Wait; "installed $(Version_), newest is $new"
+          if ((Version_) -ne $env:FROM -or $new -eq $env:FROM) { "nothing to try"; exit 1 }
+          $d = "$env:LOCALAPPDATA\Programs\Foalsong"; $u = "$env:APPDATA\Godot\app_userdata\Foalsong\update"
+          # as if the player had chosen "when I close the game"; the game then closes by itself after a while
+          New-Item -ItemType Directory $u -Force | Out-Null; [IO.File]::WriteAllText("$u\chosen", $new)
+          $p = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--max-fps','30','--quit-after','1500' -PassThru
+          $t = Get-Date; while (-not $p.HasExited -and ((Get-Date) - $t).TotalSeconds -lt 300) { Start-Sleep 5; "open, fetched: $((Get-ChildItem $u -Filter 'Foalsong-*' | ForEach-Object { "$($_.Name) $([int]($_.Length / 1MB)) MB" }) -join ', ')" }
+          "closed $($p.HasExited)"; foreach ($i in 1..60) { if ((Version_) -eq $new) { break }; Start-Sleep 5 }
+          Start-Sleep 10; $v = Version_; "after the update: $v, seconds in all $([int]((Get-Date) - $t).TotalSeconds)"
+          # does what was put in start, and does it say it is the new one?
+          $q = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--max-fps','30','--quit-after','300' -PassThru; $ok = $q.WaitForExit(90000) -and $q.ExitCode -eq 0; "the new one starts and closes: $ok"
+          if ($v -ne $new -or -not $ok) { exit 1 }
+          "RESULT ok"

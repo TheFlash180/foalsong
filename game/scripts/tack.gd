@@ -9,7 +9,7 @@ var mats := {}
 var irons: Array[Node3D] = []
 var straps: Array[MeshInstance3D] = []
 var reins: MeshInstance3D
-var rm := ImmediateMesh.new()
+var rm := ArrayMesh.new()
 var swing := Vector2.ZERO
 var sv := Vector2.ZERO
 var foot := [null, null]      # where a rider's foot holds the iron
@@ -91,22 +91,37 @@ func update(dt: float, acc: Vector2) -> void:
 	if reins.visible: _reins()
 
 func _reins() -> void:
-	rm.clear_surfaces(); rm.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var P: Array[Vector3] = []; var a := h.anim.at("head", bit[0]); var b := h.anim.at("head", bit[1]); var k := h.J[HorseMesh.idx.scapL].y / 1.5; var L: Vector3; var R: Vector3
+	rv.clear(); rn.clear(); var a := h.anim.at("head", bit[0]); var b := h.anim.at("head", bit[1]); var k := h.J[HorseMesh.idx.scapL].y / 1.5; var L: Vector3; var R: Vector3
 	if on.head == "halter":
-		if hands.is_empty(): rm.surface_set_uv(Vector2.ZERO); for i in 3: rm.surface_add_vertex(a)
-		else: var j := h.anim.at("head", (bit[0] + bit[1]) * .5 + Vector3(0, -.06, .02) * k); _rope(j, hands[0], .16, .010)
-		rm.surface_end(); return
+		if not hands.is_empty(): var j := h.anim.at("head", (bit[0] + bit[1]) * .5 + Vector3(0, -.06, .02) * k); _rope(j, hands[0], .16, .010)
+		_lay(); return
 	if hands.is_empty(): L = h.anim.at("neck1", Vector3(-.115 * k, h.back_y(h.J[HorseMesh.idx.neck1].z) + .02, h.J[HorseMesh.idx.neck1].z - .10 * k)); R = L * Vector3(-1, 1, 1)
 	else: L = hands[0]; R = hands[1]
-	_rope(a, L, .030, .008); _rope(b, R, .030, .008)
+	_rope(a, L, .030, .008, BOW * k * signf(a.x - b.x)); _rope(b, R, .030, .008, BOW * k * signf(b.x - a.x))
 	if hands.is_empty(): _rope(L, (L + R) * .5 + Vector3(0, .05 * k, 0), -.02, .008); _rope(R, (L + R) * .5 + Vector3(0, .05 * k, 0), -.02, .008)
 	else: var m := (L + R) * .5 + Vector3(.03, -.17, -.10); _rope(L, m, .03, .007); _rope(R, m, .03, .007)
-	rm.surface_end()
-func _rope(a: Vector3, b: Vector3, sag: float, wd: float) -> void:
-	var d := (b - a).normalized(); var s := d.cross(Vector3.UP).normalized() * wd * .35; var u := Vector3(0, wd, 0); var n := 10; var last := a
-	for i in range(1, n + 1):
-		var t := i / float(n); var p := a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0); var q := [last + u, last + s, last - u, last - s]; var w := [p + u, p + s, p - u, p - s]
-		for e in 4:
-			var f := (e + 1) % 4; var nn: Vector3 = ((q[e] - last) + (q[f] - last)).normalized()
-			for v: Array in [[q[e], 0, i - 1], [w[e], 0, i], [q[f], 1, i - 1], [q[f], 1, i - 1], [w[e], 0, i], [w[f], 1, i]]: rm.surface_set_normal(nn); rm.surface_set_uv(Vector2(.3 + v[1] * .4, v[2] / float(n))); rm.surface_add_vertex(v[0])
-		last = p
+	_lay()
+## the straps of this picture. They are all alike, so which points make a triangle is worked out once for each number of straps
+var rv := PackedVector3Array()
+var rn := PackedVector3Array()
+const RN := 10
+const BOW := .112
+static var webs := {}
+func _lay() -> void:
+	rm.clear_surfaces(); var ropes := rv.size() / (4 * (RN + 1)); if ropes == 0: return
+	if not webs.has(ropes):
+		var ix := PackedInt32Array(); var uv := PackedVector2Array()
+		for o in ropes:
+			var z := o * 4 * (RN + 1)
+			for i in RN + 1: for e in 4: uv.append(Vector2(.3 + (e % 2) * .4, i / float(RN)))
+			for i in RN:
+				for e in 4: var q := z + i * 4 + e; var f := z + i * 4 + (e + 1) % 4; ix.append_array([q, q + 4, f, f, q + 4, f + 4])
+		webs[ropes] = [ix, uv]
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = rv; a[Mesh.ARRAY_NORMAL] = rn; a[Mesh.ARRAY_TEX_UV] = webs[ropes][1]; a[Mesh.ARRAY_INDEX] = webs[ropes][0]; rm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+func _rope(a: Vector3, b: Vector3, sag: float, wd: float, bow := 0.0) -> void:
+	var s := (b - a).normalized().cross(Vector3.UP).normalized(); var sw := s * wd * .35; var u := Vector3(0, wd, 0); var up := Vector3.UP
+	var side: Vector3 = h.anim.gb[HorseMesh.idx.neck2].x      # the reins lie along the neck, not through it
+	for i in RN + 1:
+		var t := i / float(RN); var p := a.lerp(b, t); p.y -= sag * 4.0 * t * (1.0 - t)
+		if bow != 0.0: p += side * bow * sin(PI * pow(t, .8))
+		rv.append(p + u); rv.append(p + sw); rv.append(p - u); rv.append(p - sw); rn.append(up); rn.append(s); rn.append(-up); rn.append(-s)

@@ -124,10 +124,18 @@ func _solve(off: Vector3) -> void:
 ## turn a bone and everything hanging from it, about its own joint
 func _bend(n: String, r: Basis) -> void:
 	var i: int = Person.idx[n]; var c := X[i]
-	for k in range(i, p.J.size()):
-		var a := k
-		while a > i: a = Person.parents[a]
-		if a == i: G[k] = r * G[k]; X[k] = c + r * (X[k] - c)
+	if below.is_empty(): _family()
+	for k in below[i]: G[k] = r * G[k]; X[k] = c + r * (X[k] - c)
+## for each bone: itself and all that hangs from it. Worked out once, it is asked for some forty times a picture for each rider
+static var below: Array[PackedInt32Array] = []
+func _family() -> void:
+	for i in p.J.size():
+		var l := PackedInt32Array()
+		for k in range(i, p.J.size()):
+			var a := k
+			while a > i: a = Person.parents[a]
+			if a == i: l.append(k)
+		below.append(l)
 
 func _look() -> void:
 	if absf(look_at_yaw) + absf(look_at_pitch) < .01: return

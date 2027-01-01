@@ -6,6 +6,8 @@
 - **Fairer classes:** a horse trained for stamina can gallop for longer, so World races can be won. Timed games are a little kinder, and the endurance ride is shorter.
 - **Feel it in your hands:** hoofbeats, take-off, landing and brushing in the controller. Options has a slider for it.
 - **Easier to follow:** a golden arrow shows where to go next in a class.
+- **Smoother with many horses:** races ask the processor for about half of what they did.
+- **Better reins:** they lie along the neck now, from bit to hand.
 - **No unfair faults:** brushing past a fence that is not yours no longer counts as a refusal.
 - **Tidied up:** hats sit properly on the hair, poles in your own arena put themselves back, and the game starts faster.
 

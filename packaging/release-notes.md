@@ -1,3 +1,11 @@
+**Foalsong 0.4.4**
+
+- **In a class you can see what comes next:** the camera sits a little higher, so a fence, a pole or a flag is no longer hidden behind the rider.
+- **Arena sand** looks raked and ridden on. It used to look like corrugated iron.
+- **Manes** fall naturally: no dark parting line down the neck, uneven ends, and they thin out towards the withers.
+- **Leave to title** remembers where you were. It could forget.
+- **Also fixed:** the gold markers stay away during the lap of honour, and a field of view above 95 is kept when you start the game again.
+
 **Foalsong 0.4.3**
 
 - **Horses notice you:** they turn their heads and look at you when you come near.

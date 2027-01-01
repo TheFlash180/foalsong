@@ -27,6 +27,11 @@ func _ready() -> void:
 				h.put(P.at(-2, 20), PI * .2); h.busy = "wait"; h.graze = 0.0; h.set_meta("t", 9.0); pl.put(h.position + h.fwd() * 2.2 + h.global_basis.x.normalized() * 2.0, 0.0); await w(2.2); m.cam.yaw = h.yaw + PI - .5; m.cam.pitch = -.1; await w(.1); await pic(s)
 			"rope", "rope2":
 				var fq: Steed = h if s == "rope" else L.herd.values()[-1]; fq.put(P.at(-2, 20), PI * .2); pl.put(h.position + h.fwd() * .9 + h.global_basis.x.normalized() * -1.0, h.yaw); L.lead(fq); await w(.3); m.ctl.fake.move = Vector2(0, -.6); m.cam.yaw = h.yaw; await w(1.4); m.cam.yaw = h.yaw + PI * .62; m.cam.pitch = -.1; await w(1.0); await pic(s); m.ctl.fake.clear(); L.let_go()
+			"mane", "mane2", "mane3":
+				h.put(P.at(-2, 20), PI * .2); h.busy = "held"; h.graze = 0.0; await w(.5); m.hud.root.visible = false; var nk := h.h.global_transform * h.h.anim.by("neck1", Vector3.ZERO); var ba := h.fwd(); var si := h.global_basis.x.normalized(); var fr: Vector3 = {"mane": nk - ba * 1.3 + Vector3(0, 1.0, 0) + si * .25, "mane2": nk + si * 1.7 + Vector3(0, .25, 0), "mane3": nk - si * 1.5 + ba * .6 + Vector3(0, .5, 0)}[s]; m.cam.held = func(c: Camera3D, _d: float): c.fov = 50; c.look_at_from_position(fr, nk + ba * .25 + Vector3(0, .1, 0))
+				await w(.3); await pic(s); m.cam.held = Callable(); m.hud.root.visible = true
+			"rain":
+				L.rain = 1.0; L.rain_to = 1.0; L.rain_for = 900.0; Game.world.set_time(Game.S.hour, 1.0); await w(2.0); await pic(s)
 			"corner":
 				pl.put(P.at(22, -17.2), 0.0); await w(.2); m.cam.yaw = 0.0; m.cam.pitch = -.15; m.cam.idle = 0.0; await w(.8); m.cam.idle = 0.0; await pic(s)
 			"stroke3":

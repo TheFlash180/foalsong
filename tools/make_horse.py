@@ -154,20 +154,23 @@ def build(tn):
     # --- mane: three layers, falling to the right, and some hair that will not lie
     cc=[];meta=[]
     SEG=7
-    def fall(k,side,ln,wd,lift,out_,back,col,lay_):
+    def fall(k,side,ln,wd,lift,out_,back,col,lay_,root=.020):
         a=np.array([np.interp(k,np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw=np.array([np.interp(min(k+.03,1),np.linspace(0,1,60),cr[:,j])-np.interp(max(k-.03,0),np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw/=np.linalg.norm(fw)
         # the roots sit across the top of the neck, a little on the other side of the middle, so no skin shows between
-        top=a[1]; c=[a+np.array([-side*.020,-.006,0])*sz]; dv=np.array([side*.95,.30+lift*.12,.0]); dv/=np.linalg.norm(dv)
+        back=back+1.5*sm(k,.66,1.0); nr=1-.85*sm(k,.72,1.0); root*=nr; top=a[1]; c=[a+np.array([-side*root,-.006-max(0,root-.020)*.35,0])*sz]; dv=np.array([side*.95,.30+lift*.12,.0]); dv/=np.linalg.norm(dv)
         for s in range(SEG):
             st=ln/SEG*sz; dv=dv*.52+np.array([side*.16,-1.0,back])*.48; dv/=np.linalg.norm(dv); q=c[-1]+dv*st; lim=wf(q[None,1:])[0]+out_*sz*(.35+.65*(s+1)/SEG)
-            if s==0: q=a+np.array([side*.016,.008+.010*lay_,0])*sz      # over the top first
+            if nr<.97: lim=min(lim,abs(c[-1][0])+st*.9)      # short hair at the withers is not pulled out to the sides
+            if s==0: q=a+np.array([side*.016*nr,.008+.010*lay_,0])*sz      # over the top first
             elif abs(q[0])<lim: q[0]=side*lim
             c.append(q)
         c=np.array(c); w_=wd*sz*np.array([.75,1,1.05,1.05,1,.95,.85,.6]); return strip(c,np.tile(fw,(SEG+1,1)),w_,0,NC,SEG)
     for lay,(n,ln,wd,lift,ou) in enumerate([(30,.30,.075,.75,.010),(30,.29,.070,1.0,.018),(26,.24,.06,1.3,.027)]):
         for i in range(n):
-            k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); l=ln*tap*r.uniform(.88,1.12); cc.append(fall(k,1,l,wd*r.uniform(.85,1.2),lift,ou,r.uniform(-.05,.22),0,lay)); meta.append((k,int(r.integers(NC)),SEG))
-    for i in range(40): k=.02+.96*(i+r.uniform(.2,.8))/40; cc.append(fall(k,-1,.105*(.7+.3*np.sin(np.pi*k))*r.uniform(.7,1.25),.062,.55,.004,r.uniform(-.1,.3),0,0)); meta.append((k,int(r.integers(NC)),SEG))      # the crest seen from the other side
+            k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); thin=1-.86*sm(k,.70,1.0); l=ln*tap*thin*r.uniform(.82,1.15); cc.append(fall(k,1,l,wd*r.uniform(.8,1.2)*(.55+.45*thin),lift*(.5+.5*thin),ou,r.uniform(-.14,.40),0,lay*thin)); meta.append((k,int(r.integers(NC)),SEG))
+    for i in range(40): k=.02+.96*(i+r.uniform(.2,.8))/40; cc.append(fall(k,-1,.105*(.7+.3*np.sin(np.pi*k))*(1-.8*sm(k,.70,1.0))*r.uniform(.55,1.45),.062,.55,.004,r.uniform(-.2,.5),0,0)); meta.append((k,int(r.integers(NC)),SEG))      # the crest seen from the other side
+    for i in range(64):      # hair lying right across the crest, most of it to the right: no parting line from the saddle
+        k=.03+.95*(i+r.uniform(.0,1.))/64; thin=1-.86*sm(k,.70,1.0); sd=-1 if i%4==3 else 1; cc.append(fall(k,sd,(.20 if sd>0 else .13)*thin*r.uniform(.7,1.25),.055*r.uniform(.75,1.2)*(.6+.4*thin),.8*thin,.016*thin,r.uniform(-.25,.55),0,1.7*thin,r.uniform(.030,.046))); meta.append((k,int(r.integers(NC)),SEG))
     part['mane']=(cc,meta)
     # --- a standing mane: foals and hogged horses. It stands up along the crest
     cc=[];meta=[]

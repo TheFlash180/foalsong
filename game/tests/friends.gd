@@ -35,6 +35,7 @@ func _ready() -> void:
 
 ## what is written is what is read, to the last field; and a story an old version spoilt is made whole
 func _saves() -> void:
+	var m0 = Game.main; Game.dirty = false; m0.remember(); ok(Game.dirty and Game.S.at.size() == 4, "leaving to the title keeps where you are")
 	Game.S.medals = {"jump": [3, 2, 0, 0, 0], "race": [1, 0, 0, 0, 0]}; Game.S.best = {"jump0": 41.25, "race0": 90.5}; Game.S.jobs.eggs = 3; Game.S.jobs.due = {"day": 9, "look": Game.S.horses[0].look, "skill": {"jump": 3.5}, "of": ["a", "b"]}; var f := FileAccess.open(Game.path(3), FileAccess.WRITE); f.store_string(JSON.stringify(Game.S)); f.close(); var b: Dictionary = Game._read(3); ok(same(Game.S, b, "S"), "a story comes back exactly as it was written")
 	var h: Array = Game.S.horses.duplicate(true); var old: Dictionary = Game.S.duplicate(true); old.jobs = {}; old.horses = h.map(func(q): return {"bed": q.bed}); f = FileAccess.open(Game.path(3), FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close(); b = Game._read(3); ok(b.horses[0].name == "Biscuit" and b.horses[0].look.coat == "palomino" and b.horses[0].id == 1 and b.horses[1].id == 2 and b.jobs.lost.size() == h.size() - 1, "a spoilt story is mended"); DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.path(3))); Game.S.jobs.erase("due")
 func same(a: Variant, b: Variant, at: String) -> bool:

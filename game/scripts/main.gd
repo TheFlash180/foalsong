@@ -87,7 +87,7 @@ func restart() -> void:
 func quit() -> void:
 	remember(); Game.dirty = true; Game.save_game(); Game.save_options(); if gauge: gauge.write()
 	get_tree().quit()
-func remember() -> void: if phase == "play" and contest == null: var p := pl.at(); Game.S.at = [snappedf(p.x, .1), snappedf(p.z, .1), snappedf(pl.heading(), .01), pl.steed.id if pl.steed and pl.mode == "ride" and pl.steed.id > 0 else 0]
+func remember() -> void: if phase == "play" and contest == null: var p := pl.at(); Game.dirty = true; Game.S.at = [snappedf(p.x, .1), snappedf(p.z, .1), snappedf(pl.heading(), .01), pl.steed.id if pl.steed and pl.mode == "ride" and pl.steed.id > 0 else 0]
 
 signal never
 ## waits, unless the button to skip is held

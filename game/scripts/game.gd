@@ -145,7 +145,7 @@ func load_options() -> void:
 		if LIMITS.has(k): set_[k] = type_convert(clampf(set_[k], LIMITS[k][0], LIMITS[k][1]), typeof(set_[k]))
 	for k in ["keys", "pads"]:      # a button the game knows, and a number; anything else would break them all
 		for a in set_[k].keys(): if not Controls.DEFAULT.has(a) or not set_[k][a] is int or absi(set_[k][a]) > 0x7ffffff or (k == "pads" and (set_[k][a] < 0 or set_[k][a] > 109)): set_[k].erase(a)
-const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [50, 95], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "steer": [.5, 2], "level_help": [0, 1], "day_len": [.5, 3], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "nature": [0, 1], "text": [.85, 1.4], "slot": [1, SLOTS]}
+const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [50, 110], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "steer": [.5, 2], "level_help": [0, 1], "day_len": [.5, 3], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "nature": [0, 1], "text": [.85, 1.4], "slot": [1, SLOTS]}
 
 func save_options() -> void:
 	if testing: return

@@ -26,9 +26,9 @@ var tight := 0.0                # a contest keeps it behind the horse
 var lead := Vector3.ZERO        # looks a little ahead: the next fence
 func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; player.cam = self; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _ready() -> void: cam = Camera3D.new(); cam.far = 5000; cam.near = .06; cam.fov = fov; add_child(cam); cam.current = true; process_priority = 10; snap()
-func snap() -> void: yaw = p.heading(); pitch = -.16; dist = _far(); target = _aim(); slip = Vector2.ZERO; aim_was = Vector2(target.x, target.z); near_ = 1.0; over = 0.0; lead = Vector3.ZERO
+func snap() -> void: yaw = p.heading(); pitch = -.16 - .10 * tight; dist = _far(); target = _aim(); slip = Vector2.ZERO; aim_was = Vector2(target.x, target.z); near_ = 1.0; over = 0.0; lead = Vector3.ZERO
 func _far() -> float: return ((3.7 + p.steed.size() * .9 + clampf(p.steed.speed / 14.0, 0, 1) * 1.3) if p.steed else 3.0) * zoom
-func _aim() -> Vector3: return p.at() + Vector3(0, (1.62 * p.steed.size() + .25) if p.steed else 1.32, 0)
+func _aim() -> Vector3: return p.at() + Vector3(0, (1.62 * p.steed.size() + .25 + .22 * tight) if p.steed else 1.32, 0)
 func _process(dt: float) -> void:
 	clock += dt; if p.w == null or p.w.water == null: return
 	if held.is_valid(): held.call(cam, dt); return
@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 	if (idle > wait and absf(v) > .6 and auto > 0.0) or back_t > 0.0:
 		var goal := p.heading(); if lead != Vector3.ZERO and p.steed: var q := lead - p.at(); if q.length() > 3.0: goal = lerp_angle(goal, atan2(-q.x, -q.z), .42 * tight)
 		var k := (clampf(absf(v) / 6.0, .15, 1.0) * (1.15 if p.steed else .55) * auto * (1.0 + tight * 1.0)) if back_t <= 0.0 else 9.0
-		yaw = lerp_angle(yaw, goal, 1.0 - exp(-dt * k * smoothstep(0.0, 1.0, idle - wait + .2 if back_t <= 0.0 else 1.0))); pitch = lerpf(pitch, -.15, 1.0 - exp(-dt * .8 * auto))
+		yaw = lerp_angle(yaw, goal, 1.0 - exp(-dt * k * smoothstep(0.0, 1.0, idle - wait + .2 if back_t <= 0.0 else 1.0))); pitch = lerpf(pitch, -.15 - .10 * tight, 1.0 - exp(-dt * .8 * auto))
 	dist = lerpf(dist, _far(), 1.0 - exp(-dt * 2.5)); var aim := _aim(); if target.distance_to(aim) > 12.0: target = aim; slip = Vector2.ZERO
 	# it goes exactly with the horse: a camera that trails behind shakes whenever one picture takes longer than the next. Only a sudden change of place is made up for gently
 	var here := Vector2(aim.x, aim.z); var hop := here - aim_was; aim_was = here

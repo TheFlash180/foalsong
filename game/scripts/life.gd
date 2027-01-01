@@ -41,6 +41,9 @@ func build(boot: Boot) -> void:
 func bring(q: Dictionary) -> Steed: var s := Steed.new(w, q.look, q); s.id = q.id; add_child(s); herd[q.id] = s; home(s); return s
 ## to its own stall
 func home(s: Steed) -> void:
+	if pl.led == s: pl.led = null
+	if pl.steed == s: pl.stand()
+	s.ghost = false
 	var i = Game.S.horses.find(s.D); var l: Array = w.places.stalls.home; var st: Dictionary = l[mini(i, l.size() - 1)]; s.set_meta("stall", st); s.put(st.at, st.turn); s.busy = "stall"; s.graze = 0.0
 	if not st.has("plate"): var b := Label3D.new(); b.font = w.places.font; b.font_size = 64; b.pixel_size = .0016; b.modulate = Color(.98, .94, .84); b.outline_size = 0; b.position = st.sign; b.rotation.y = st.sign_turn; b.double_sided = false; st.plate = b; w.places.add_child(b)
 	st.plate.text = s.D.name
@@ -90,7 +93,7 @@ func _process(dt: float) -> void:
 	if S.hour >= 24.0: S.hour = 23.99; if not main.busy(): _doze()
 	rain_for -= dt
 	if rain_for < 0.0: rain_for = randf_range(200, 500); rain_to = randf_range(.5, 1.0) if randf() < .16 and S.day > 2 else 0.0
-	rain = move_toward(rain, rain_to if main.contest == null else 0.0, dt * .04); var hr: float = main.contest.hour() if main.contest else S.hour
+	rain = move_toward(rain, rain_to if main.contest == null else 0.0, dt * .04); var hr: float = main.contest.hour() if main.contest else PORTRAIT if main.menu.page == "you" else S.hour
 	if absf(hr - w.hour) > .012 or absf(rain - w.rain) > .01: w.set_time(hr, rain)
 	fx_(dt); _herd(dt); _doors()
 	if main.contest == null: _near(dt)
@@ -138,7 +141,7 @@ func _led(s: Steed, dt: float) -> void:
 	_rope(pl.global_transform * pl.who.anim.at("hand_r").origin, s.h.global_transform * s.h.anim.at("head", Vector3(0, -.16, -.14)))
 func _come(s: Steed, dt: float) -> void:
 	var d := Vector2(pl.position.x - s.position.x, pl.position.z - s.position.z); var t: float = s.get_meta("t", 0.0) + dt; s.set_meta("t", t); s.graze = 0.0
-	if d.length() < 2.6 or pl.mode != "foot": s.busy = "wait"; s.set_meta("t", 6.0); Sound.play("nicker", s.position + Vector3.UP * 1.6, -4.0); return
+	if d.length() < 2.6 or pl.mode != "foot": s.ghost = false; s.busy = "wait"; s.set_meta("t", 6.0); Sound.play("nicker", s.position + Vector3.UP * 1.6, -4.0); return
 	if t > 5.0 and s.position.distance_to(s.get_meta("was", Vector3.INF)) < 3.0 or t > 14.0: var a: float = main.cam.yaw; var p := w.places.at(pl.position.x + sin(a) * 16.0 + cos(a) * 5.0, pl.position.z + cos(a) * 16.0 - sin(a) * 5.0); if w.solids.vacant(p.x, p.z, 1.4) and w.depth(p.x, p.z) < .3: s.put(p, atan2(p.x - pl.position.x, p.z - pl.position.z)); s.ghost = true; s.set_meta("t", 1.0)
 	if fmod(t, 5.0) < dt: s.set_meta("was", s.position)
 	s.drive(dt, d.normalized(), .5 if d.length() > 12.0 else 0.0); if s.ghost and d.length() < 6.0: s.ghost = false
@@ -164,7 +167,7 @@ func add(l: Array, act: String, text: String, f: Callable) -> void:
 	for q in l: if q[0] == act: return
 	l.append([act, text, f])
 func _near(dt: float) -> void:
-	if not main.can_move() or pl.mode in ["up", "down"]: return
+	if not main.can_move() or pl.frozen or pl.mode in ["up", "down"]: opts_ = []; return
 	var l := []; var p := pl.at(); var S: Dictionary = Game.S
 	if pl.mode == "ride":
 		var s := pl.steed
@@ -233,9 +236,10 @@ func eggs() -> void:
 func fuss_dog() -> void: dog.fuss(); pl.face_to = atan2(-(dog.position.x - pl.position.x), -(dog.position.z - pl.position.z)); await job("gather", 1.5); pl.face_to = INF
 ## a job done with the hands, a few seconds long
 func job(act: String, secs: float, sound := "") -> void:
-	pl.frozen = true; pl.who.anim.play(act, 1.0); if sound != "": Sound.play(sound, pl.position, -3.0)
+	pl.frozen = true; working = true; pl.who.anim.play(act, 1.0); if sound != "": Sound.play(sound, pl.position, -3.0)
 	var t := 0.0; while t < secs: await get_tree().process_frame; t += get_process_delta_time(); if sound != "" and fmod(t, 1.1) < get_process_delta_time(): Sound.play(sound, pl.position, -5.0)
-	pl.who.anim.action = ""; pl.frozen = false
+	pl.who.anim.action = ""; pl.frozen = false; working = false
+var working := false
 
 # --- caring for a horse -------------------------------------------------------------------
 func fond(s: Steed, n: float) -> void: s.D.bond = clampf(s.D.bond + n * (1.6 if s.D.bond < 40 else 1.0), 0, 100); s.D.joy = clampf(s.D.joy + n * 2.0, 0, 100); Game.dirty = true; if n >= .5: Fx.burst("heart", s.position + s.fwd() * .8 + Vector3(0, 1.9 * s.size(), 0)); Sound.play("heart", Vector3.INF, -12.0)
@@ -261,7 +265,8 @@ func muck(s: Steed) -> void: await job("dig", 3.6, "straw"); s.D.bed = 100.0; di
 func lead(s: Steed) -> void:
 	if pl.hold != "": pl.put_down()
 	if s.D.look.tack.head == "none": var t: Dictionary = s.D.look.tack; t.head = "halter"; s.h.tack.wear(t)
-	pl.led = s; s.busy = "led"; Sound.play("leather", s.position + Vector3.UP, -8.0)
+	if pl.led and pl.led != s: let_go()
+	s.ghost = false; pl.led = s; s.busy = "led"; Sound.play("leather", s.position + Vector3.UP, -8.0)
 func let_go() -> void: if pl.led: var s := pl.led; pl.led = null; var st: Dictionary = s.get_meta("stall", {}); s.busy = "stall" if st.size() and s.position.distance_to(st.at) < 2.2 else "wait"; s.set_meta("t", 4.0)
 func tack_up(s: Steed) -> void:
 	var t: Dictionary = s.D.look.get("tack", {}); var keep := s.D.get("gear", {}) as Dictionary; var g: Dictionary = Tack.fresh(); g.merge(keep, true); if t.has("set"): g = t
@@ -269,7 +274,8 @@ func tack_up(s: Steed) -> void:
 	if g.head != "bridle": g.head = "bridle"
 	s.D.look.tack = g; s.h.look.tack = g; s.h.tack.wear(g)
 func ride(s: Steed) -> void:
-	if s.D.look.age < .68: return
+	if s.D.look.age < .68 or pl.mode != "foot": return
+	if pl.led != s: let_go()
 	if not ready(s): tack_up(s); Sound.play("saddle", s.position + Vector3.UP, 0.0)
 	Game.S.on = Game.S.horses.find(s.D); pl.led = null; pl.get_on(s); main.tale.step("ride", s)
 func whistle() -> void:
@@ -319,7 +325,7 @@ func groom(s: Steed) -> void:
 func _doze() -> void: main.hud.note("So late…", ""); sleep()
 func sleep() -> void:
 	if moving: return
-	moving = true; pl.frozen = true; await main.hud.fade(1.0, .7).finished; if pl.mode == "ride": var s := pl.steed; pl.get_off(); pl._down(1.0); home(s)
+	moving = true; pl.frozen = true; await main.hud.fade(1.0, .7).finished; pl.settle(); pl.stand()
 	pl.put_down(); let_go(); var S: Dictionary = Game.S; var h: float = 24.0 - S.hour + 7.0; for i in 4: _needs(h / 4.0, .55)
 	var news := []; S.day += 1; S.hour = 7.0; rain = 0.0; rain_to = 0.0; rain_for = 120.0
 	for s: Steed in herd.values():
@@ -338,15 +344,27 @@ func travel(where: String) -> void:
 	moving = true; main.menu.close(true); await main.hud.fade(1.0, .5).finished; arrive(where); main.hud.fade(0.0, .8); moving = false
 const DOORS := {"yard": [-4.0, 14.0, 0.0], "show": [328.0, -46.0, 0.0], "race": [-378.0, 282.0, PI], "stud": [268.0, 326.0, -PI * .5], "glade": [-330.0, -538.0, 0.0], "round": [86.0, 60.0, -PI * .5], "arena": [42.0, 38.0, PI]}
 func arrive(where: String) -> void:
-	var d: Array = DOORS[where]; var p := w.places.at(d[0], d[1]); var far := pl.at().distance_to(p); Game.S.hour = minf(23.5, Game.S.hour + far / 900.0)
+	pl.settle(); var d: Array = DOORS[where]; var p := w.places.at(d[0], d[1]); var far := pl.at().distance_to(p); Game.S.hour = minf(23.5, Game.S.hour + far / 900.0)
 	if pl.mode == "ride": pl.steed.put(p, d[2]); pl.position = p
 	else: pl.put(p, d[2]); if pl.led: pl.led.put(w.places.at(d[0] + 1.6, d[1] + 1.0), d[2])
 	main.cam.snap(); main.here = "?"; dog.heel()
-func mirror(c: Camera3D, dt: float) -> void: var o := pl.position; var k: float = main.menu.close_up if main.menu else 0.0; mk = lerpf(mk, k, 1.0 - exp(-dt * 5.0)); var a: float = pl.yaw + PI + .25; c.fov = lerpf(34.0, 22.0, mk); var at := o + Vector3(0, lerpf(1.0, 1.5 * pl.who.tall, mk), 0); var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); var side := f.cross(Vector3.UP); c.look_at_from_position(at + f * lerpf(4.2, 2.1, mk) + Vector3(0, .15, 0) + side * .2, at - side * lerpf(-.85, -.28, mk))
+func mirror(c: Camera3D, dt: float) -> void:
+	pl.who.anim.calm = .82; pl.who.anim.smile = .45
+	# the right stick turns her round, and comes nearer
+	var st := Vector2(Input.get_joy_axis(main.ctl.device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(main.ctl.device, JOY_AXIS_RIGHT_Y)) if main.ctl.pad and main.menu.page == "you" else Vector2.ZERO; if absf(st.x) > .18: turn += st.x * dt * 2.6
+	if absf(st.y) > .25: nearer = clampf(nearer - st.y * dt * .9, -.5, .35)
+	if pl.who.get_parent() == pl: pl.who.rotation.y = lerp_angle(pl.who.rotation.y, turn, 1.0 - exp(-dt * 10.0))
+	var k: float = clampf(main.menu.close_up + nearer, 0.0, 1.15) if main.menu else 0.0; mk = lerpf(mk, k, 1.0 - exp(-dt * 5.0)); var o := pl.position; var hd: float = (pl.who.J[Person.idx.head].y + .075) * pl.who.tall; var far := lerpf(4.2, 2.1, minf(mk, 1.0)); var tall_ := lerpf(2.45, .50, mk); c.fov = rad_to_deg(2.0 * atan(tall_ * .5 / far))
+	var at := o + Vector3(0, lerpf(1.0, hd, smoothstep(0.0, .8, mk)), 0); var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); var side := f.cross(Vector3.UP); c.look_at_from_position(at + f * far + Vector3(0, .04 + .1 * (1.0 - mk), 0) + side * .12, at + side * tall_ * .46)
+var turn := 0.0
+const PORTRAIT := 9.4                # the light she is looked at in
+var nearer := 0.0
 var mk := 0.0
 
 # --- shows, foals and the tack room -------------------------------------------------------------------
-func enter(k: String, l: int, practice := false) -> void: crowd_busy(true); var c = Contest.new(main, k, l); c.practice = practice; c.bot = Game.has("bot"); main.contest = c; main.add_child(c); c.begin()
+func enter(k: String, l: int, practice := false) -> void:
+	if main.contest: return
+	crowd_busy(true); var c = Contest.new(main, k, l); c.practice = practice; c.bot = Game.has("bot"); main.contest = c; main.add_child(c); c.begin()
 func make_foals() -> void:
 	if foals.size(): return
 	var r := RandomNumberGenerator.new(); r.seed = 900 + int(Game.S.jobs.get("foalset", 0)) * 13; var st: Array = w.places.stalls.stud; var bs := ["larkmead", "thistle", "desert", "thoroughbred", "spotted", "cob", "golden", "stock", "shire"]; var uni: bool = str(Game.S.name).strip_edges().to_lower() == "unicorn" and not Game.S.jobs.has("unifoal")
@@ -368,7 +386,7 @@ func named(q: Dictionary) -> void:
 	var s: Steed = herd[q.id]; var st: Dictionary = s.get_meta("stall", {}); if st.has("plate"): st.plate.text = q.name
 	if not s.has_meta("fresh"): return
 	s.remove_meta("fresh"); moving = true; var first: bool = main.tale.n == 5; if first: main.tale.n = 6
-	await main.hud.fade(1.0, .6).finished; if pl.mode == "ride": var h := pl.steed; h.h.mount(null); pl.add_child(pl.who); pl.who.transform = Transform3D.IDENTITY; pl.who.anim.seated = 0.0; pl.who.anim.reset(); pl.mode = "foot"; pl.steed = null; home(h)
+	await main.hud.fade(1.0, .6).finished; pl.settle(); let_go(); if pl.steed: var h := pl.steed; pl.stand(); home(h)
 	else: for o: Steed in herd.values(): if o.busy in ["wait", "come"]: home(o)
 	home(s); var a: Dictionary = s.get_meta("stall"); pl.put(w.places.at(a.front.x, a.front.z), atan2(-(a.at.x - a.front.x), -(a.at.z - a.front.z))); main.cam.snap(); main.here = "?"; main.hud.fade(0.0, 1.0); moving = false
 	if first: await main.wait(.8); await main.tale.say("gran", ["Oh, look at those legs! Well chosen, love. {foal}. It suits.", "Welcome to Larkmead, little one. Fetch something from the feed room, will you?"])
@@ -377,7 +395,7 @@ func bring_out(id := -1) -> void:
 	if out and id < 0: return
 	var s: Steed = herd.get(id if id > 0 else Game.horse().get("id", 1)); if s == null or s == pl.steed: s = null if s == null else s
 	if s == null: return
-	out = s; was_ = [s.position, s.yaw, s.busy]; s.busy = "held"; s.graze = 0.0; if s != pl.steed: s.put(w.places.at(2, 22), PI * .5)
+	out = s; was_ = [s.position, s.yaw, s.busy]; s.graze = 0.0; if s != pl.steed: s.busy = "held"; s.put(w.places.at(2, 22), PI * .5)
 var was_ := []
 func put_back() -> void:
 	if out: if out != pl.steed: out.put(was_[0], was_[1]); out.busy = was_[2]

@@ -33,6 +33,12 @@ func _ready() -> void:
 				m.cam.yaw = PI * .2 - 1.9; m.cam.pitch = -.08; m.cam.zoom = .62; m.cam.dist = 2.8; m.cam.idle = 0.0; pl.set_process(false); await w(.25); await pic(s); pl.set_process(true); m.cam.zoom = 1.0; await w(1.6)
 			"ride", "gallop", "canter": L.tack_up(h); h.put(P.at(-60, 150), -PI * .5 - .5); pl.sit(h); m.cam.snap(); m.ctl.fake = {"move": Vector2(0, -1), "go": 1.0 if s == "gallop" else .4 if s == "canter" else 0.0}; await w(3.4); await pic(s); m.ctl.fake = {}
 			"foals": pl.put(P.at(280, 331), 0); m.here = "stud"; L.make_foals(); m.menu.remember.foal = int(Game.opt("foal", "2")); m.menu.open("foals"); await w(1.4); await pic(s); m.menu.close()
+			"hair0", "hair1", "hair2", "hair3", "hair4", "hair5", "hair6", "hair7", "hair8":
+				Game.S.rider.hair = Person.HAIRS.keys()[int(s.right(1))]; Game.S.rider.hair_col = Words.HAIR[int(Game.opt("dye", "3"))][1]; L.turn = float(Game.opt("turn", "0")); m.menu.remember.you_tab = 3; m.menu.open("you"); L.turn = float(Game.opt("turn", "0")); await w(1.0); if Game.has("hour"): L.set_process(false); Game.world.set_time(float(Game.opt("hour"))); await w(.2)
+				await pic(s); m.menu.close()
+			"face0", "face1", "face2", "face3", "face4", "face5", "face6", "face7", "lips0", "lips1", "lips2", "lips3":
+				m.menu.open("you"); m.menu._tab(2); m.menu._take_face(Person.READY.keys()[int(s.right(1))]); if s.begins_with("lips"): Game.S.rider.lips = 1.0; Game.S.rider.lids = 1.0; Game.S.rider.blush = .8; Game.S.rider.lip = Words.LIPS[[5, 3, 7, 2][int(s.right(1))]][1]; Game.S.rider.lid = Words.LIDS[int(s.right(1)) + 2][1]; Game.S.rider.shapes.merge({"chin": [1.0, -1.0, .8, -.8][int(s.right(1))], "face_length": [1.0, -1.0, .6, -.6][int(s.right(1))]}, true); m.menu._dress()
+				await w(.9); await pic(s); m.menu.close()
 			"you", "tack", "classes", "class", "map", "shop", "book", "name", "pause", "options", "feed", "house":
 				if s == "name": m.menu.naming = q
 				if pl.mode == "ride": pl._down(1.0) if false else null

@@ -29,8 +29,8 @@ func _ready() -> void:
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; Game.world = w; add_child(w); w.progress.connect(func(k): boot.to(k * .7)); await w.build(Game.has("bare")); if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
 	Game.mark("world built"); fx = Fx.new(); add_child(fx); ctl = Controls.new(); add_child(ctl); w.set_time(Game.S.hour, 0.0)
-	if Game.S.rider.is_empty(): Game.S.rider = Person.fresh()
-	pl = Player.new(w, Game.S.rider); pl.ctl = ctl; pl.main = self; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); boot.to(.75); await get_tree().process_frame
+	Game.S.rider = Person.fresh().merged(Game.S.rider, true)      # what an older version did not know yet is added
+	pl = Player.new(w, Game.S.rider); pl.who.close = true; pl.who.paint(); pl.ctl = ctl; pl.main = self; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); boot.to(.75); await get_tree().process_frame
 	hud = Hud.new(self); add_child(hud); talk = Talk.new(self); add_child(talk); menu = Menu.new(self); add_child(menu); life = Life.new(self); add_child(life); await life.build(boot); tale = Tale.new(self); add_child(tale)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); boot.to(.95); place(); await get_tree().process_frame
 	Game.mark("everybody there, quality %d" % gfx.level); if not Game.has("shots") and not Game.has("update"): get_viewport().disable_3d = false
@@ -76,7 +76,7 @@ func begin() -> void:
 	menu.close(true); Sound.tune("", 2.0); await hud.fade(1.0, .8).finished; Game.world.set_time(Game.S.hour, 0.0)
 	for s in cast: s.queue_free()
 	cast.clear()
-	if Game.S.name == "": phase = "make"; cam.held = life.mirror; pl.put(Game.world.places.at(-26.4, -13.4), 0.0); hud.fade(0.0, 1.0); menu.open("you"); return
+	if Game.S.name == "": phase = "make"; Game.world.set_time(Life.PORTRAIT, 0.0); cam.held = life.mirror; pl.put(Game.world.places.at(-26.4, -13.4), 0.0); hud.fade(0.0, 1.0); menu.open("you"); return
 	start()
 func start() -> void:
 	phase = "play"; pl.frozen = false; cam.held = Callable(); cam.snap(); hud.hidden = false; hud.fade(0.0, 1.2); Game.dirty = true; Game.S.played = maxf(Game.S.played, 6.0); life.wake(); tale.begin()
@@ -101,18 +101,18 @@ func wait(s: float) -> void:
 		if held_t > .7: return
 func can_skip() -> bool: return skip_ok
 func playing() -> bool: return phase == "play" and not menu.is_open() and not photo_on
-func can_move() -> bool: return phase == "play" and not menu.is_open() and not talk.on and not life.taken and not photo_on
+func can_move() -> bool: return phase == "play" and not menu.is_open() and not talk.on and not life.taken and not life.moving and not photo_on
 func can_look() -> bool: return phase == "play" and not menu.is_open() and not photo_on and not talk.asking and not life.taken
 func pause_world(on: bool) -> void: get_tree().paused = on and phase != "make"
-func busy() -> bool: return contest != null or talk.on or life.taken or life.moving
+func busy() -> bool: return contest != null or talk.on or life.taken or life.moving or life.working
 func _notification(k: int) -> void:
-	if k == NOTIFICATION_APPLICATION_FOCUS_OUT and not Game.testing and not Game.has("proof") and menu and playing(): menu.open("pause")
+	if k == NOTIFICATION_APPLICATION_FOCUS_OUT and not Game.testing and not Game.has("proof") and menu and playing() and not life.moving: menu.open("pause")
 	if k == NOTIFICATION_WM_CLOSE_REQUEST: remember()
 
 func _process(dt: float) -> void:
 	clock += dt; Game.world.indoors = move_toward(Game.world.indoors, 1.0 if Game.world.places.inside(cam.cam.global_position) else 0.0, dt * 2.5) if Game.world.places and phase != "load" else 0.0
 	if phase != "play": return
-	if not Game.testing and not menu.is_open() and not photo_on and not talk.on:
+	if not Game.testing and not menu.is_open() and not photo_on and not talk.on and not life.moving:
 		if ctl.hit("pause"): menu.open("pause"); return
 		if ctl.hit("map") and not busy(): menu.open("map"); return
 		if ctl.hit("book") and not busy(): menu.open("book"); return

@@ -19,14 +19,14 @@ var rep := 0.0
 const LIVE := ["you", "tack", "dog", "foals", "name", "result", "class", "classes", "horse"]
 var close_up := 0.0
 var naming := {}
-const TABS := {"options": ["Picture", "Sound", "Play", "Comfort", "Controls"], "you": ["Face", "Hair", "Clothes", "Colours"], "tack": ["Tack", "Colours", "Mane and tail"], "shop": ["For the horse", "For you", "Feed", "The farm"], "book": ["Horses", "Rosettes", "Records"]}
+const TABS := {"options": ["Picture", "Sound", "Play", "Comfort", "Controls"], "you": ["Her", "Face", "Make-up", "Hair", "Clothes", "Colours"], "tack": ["Tack", "Colours", "Mane and tail"], "shop": ["For the horse", "For you", "Feed", "The farm"], "book": ["Horses", "Rosettes", "Records"]}
 
 func _init(m: Node) -> void: main = m; ctl = m.ctl; layer = 10; process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.theme = Ui.theme(); add_child(root); root.visible = false
 	shade = ColorRect.new(); shade.set_anchors_preset(Control.PRESET_FULL_RECT); shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new(); sh.code = "shader_type canvas_item; uniform float full = 0.0; void fragment(){ float a = mix(smoothstep(.62, .0, UV.x) * .80, .86, full); COLOR = vec4(.105, .038, .085, a * .97 + .04); }"
+	var sh := Shader.new(); sh.code = "shader_type canvas_item; uniform float full = 0.0; void fragment(){ float a = mix(smoothstep(.64, .22, UV.x) * .84, .86, full); COLOR = vec4(.105, .038, .085, a * .97 + .04); }"
 	var m := ShaderMaterial.new(); m.shader = sh; shade.material = m; root.add_child(shade)
 	body = Control.new(); body.set_anchors_preset(Control.PRESET_FULL_RECT); body.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(body)
 	foot = HBoxContainer.new(); foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_top = -92; foot.offset_left = 110; foot.add_theme_constant_override("separation", 12); root.add_child(foot)
@@ -89,6 +89,7 @@ func close(_all := false) -> void:
 
 func _input(e: InputEvent) -> void:
 	if page == "" or ctl.catching != "" or main.photo_on: return
+	if page == "you" and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and e.position.x > root.size.x * .48: main.life.turn += e.relative.x * .008
 	if e.is_action_pressed("ui_cancel") or (e.is_action_pressed("pause") and page != "title") or (page == "map" and e.is_action_pressed("map")):
 		get_viewport().set_input_as_handled(); back()
 	elif TABS.has(page) and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):
@@ -99,7 +100,9 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled(); (body.get_child(0) as MapView).turn(1 if e.is_action_pressed("tab_r") else -1)
 	elif get_viewport().gui_get_focus_owner() == null and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up") or e.is_action_pressed("ui_accept")): _focus()
 
-func _tab(i: int) -> void: _keep(); tab = i; remember[page + "_tab"] = i; Sound.play("ui_move"); _build()
+func _tab(i: int) -> void:
+	_keep(); tab = i; remember[page + "_tab"] = i; Sound.play("ui_move"); if page == "you": _dress()
+	_build()
 
 # --- building a page ----------------------------------------------------------------
 var n_ := 0
@@ -116,12 +119,15 @@ func _focus() -> void:
 		if c.disabled or c.focus_mode == Control.FOCUS_NONE: continue
 		if firstb == null: firstb = c
 		if c.get_meta("n", -1) == want: firstb = c; break
-	if firstb: (func(): if is_instance_valid(firstb) and firstb.is_inside_tree(): firstb.grab_focus()).call_deferred()
+	if firstb: _grab.call_deferred(firstb.get_instance_id())
+
+func _grab(id: int) -> void: var b := instance_from_id(id) as Control; if b and b.is_inside_tree() and not b.is_queued_for_deletion(): b.grab_focus()
 
 func _foot() -> void:
 	for c in foot.get_children(): foot.remove_child(c); c.queue_free()
 	var l := [["ok_", {"options": "Change", "map": "Go there"}.get(page, "Choose")]]
 	if page != "title": l.append(["back_", "Back"])
+	if page == "you": l.append(["look", "Turn her" if ctl.pad else "Hold and drag to turn her"])
 	if page == "foals": l.append(["tab_l", ""]); l.append(["tab_r", "The next one"])
 	if TABS.has(page) or page == "map": l.append(["tab_l", ""]); l.append(["tab_r", "Next place" if page == "map" else "Page"])
 	for k in l:
@@ -301,11 +307,14 @@ func _p_map() -> void: body.add_child(MapView.new(self))
 ## the camera and the light for a page that shows somebody
 func show_page(p: String) -> void:
 	if main.phase in ["load", "title"]: return
-	var L: Life = main.life; L.paused_time = p != ""
+	var L: Life = main.life; L.paused_time = p != ""; if p != "you" and main.pl.who.look.hat != Game.S.rider.hat: main.pl.who.setup(Game.S.rider)
+	if not p in ["you", "name"]: L.turn = 0.0; L.nearer = 0.0; main.pl.who.anim.calm = 0.0; main.pl.who.anim.smile = .25; if main.pl.who.get_parent() == main.pl: main.pl.who.rotation.y = 0.0
+	if p == "you": tab = remember.get("you_tab", 0); _dress()
+	if p in ["you", "tack", "name", "foals", "dog"]: main.pl.settle()
 	if p == "name" and naming.is_empty() and main.phase != "make": p = "you"
 	if p in ["you", "name"] and (main.phase == "make" or p == "you"):
 		main.cam.held = L.mirror
-		if main.phase == "play" and main.pl.mode == "ride": var st: Steed = main.pl.steed; st.speed = 0.0; main.pl.get_off(); main.pl._down(1.0); L.home(st)
+		if main.phase == "play" and main.pl.steed: L.home(main.pl.steed)
 		if main.phase == "play" and main.pl.mode == "foot": var q: Vector3 = w_at(-26.4, -13.4); main.pl.put(q, 0.0); main.pl.frozen = true
 	elif p == "foals": main.cam.held = L.foal_view
 	elif p == "dog": main.cam.held = L.dog_view
@@ -319,33 +328,51 @@ func show_page(p: String) -> void:
 			main.cam.held = L.horse_view
 	elif main.phase == "play" and not L.taken and not main.contest: if main.cam.held.is_valid(): main.cam.held = Callable(); main.pl.frozen = false; main.cam.snap(); L.put_back()
 func w_at(x: float, z: float) -> Vector3: return Game.world.places.at(x, z)
-func _choose(v: Container, name_: String, vals: Array, names: Array, get_: Callable, set_: Callable, say := "") -> void:
-	var r := Ui.Row.new(name_, func(): var i := vals.find(get_.call()); return names[i] if i >= 0 else str(get_.call()), func(d): var i := maxi(0, vals.find(get_.call())); set_.call(vals[posmod(i + d, vals.size())])); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(46); v.add_child(r); _say(r, say)
+func _choose(v: Container, name_: String, vals: Array, names: Array, get_: Callable, set_: Callable, say := "") -> Ui.Row:
+	var r := Ui.Row.new(name_, func(): var i := vals.find(get_.call()); return names[i] if i >= 0 else str(get_.call()), func(d): var i := maxi(0, vals.find(get_.call())); set_.call(vals[posmod(i + d, vals.size())])); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(46); v.add_child(r); _say(r, say); return r
 func _amount(v: Container, name_: String, get_: Callable, set_: Callable, lo := -1.0, hi := 1.0, st := .1) -> void:
 	var r := Ui.Row.new(name_, func(): return [clampf((get_.call() - lo) / (hi - lo), 0, 1), ""], func(d): set_.call(clampf(snappedf(get_.call() + d * st, .01), lo, hi))); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(46); v.add_child(r)
-func rider(k: String, val: Variant) -> void: Game.S.rider[k] = val; Game.dirty = true; main.pl.who.setup(Game.S.rider)
-func shape(k: String, val: float) -> void: Game.S.rider.shapes[k] = val; Game.dirty = true; main.pl.who.setup(Game.S.rider)
+func rider(k: String, val: Variant) -> void: Game.S.rider[k] = val; Game.dirty = true; _dress()
+func shape(k: String, val: float) -> void: Game.S.rider.shapes[k] = val; Game.dirty = true; _dress()
+## as she is; but nobody chooses a face or hair from under a hat
+func _dress() -> void:
+	var l: Dictionary = Game.S.rider; if page == "you" and tab < 4 and l.hat != "none": l = l.duplicate(); l.hat = "none"
+	main.pl.who.setup(l)
+func _ready_face() -> String:
+	for k in Person.READY: if Person.READY[k].shapes == Game.S.rider.shapes: return k
+	return ""
+func _take_face(k: String) -> void:
+	var R: Dictionary = Game.S.rider; var q: Dictionary = Person.READY[k]; for a in q: R[a] = q[a].duplicate() if q[a] is Dictionary else q[a]
+	R.tone = 1.0; R.brow = ""; R.ends = ""; Game.dirty = true; _dress()
+const FEATURES := {"Shape": {"face_width": "Width", "face_length": "Length", "roundness": "Roundness", "cheekbones": "Cheekbones", "cheeks": "Cheeks", "jaw": "Jaw", "chin": "Chin", "ears": "Ears"}, "Eyes": {"eye_size": "Size", "eye_tilt": "Tilt", "eye_apart": "Apart", "asian": "Fold of the lids", "brow_height": "Brows, higher"}, "Nose": {"nose_width": "Width", "nose_length": "Length", "nose_tip": "Tip, turned up", "nose_bridge": "Bridge"}, "Mouth": {"mouth_width": "Width", "lips": "Fuller lips", "african": "Fuller nose and mouth"}}
 func _r(v: Container, name_: String, k: String, vals: Array, names: Array) -> void: _choose(v, name_, vals, names, func(): return Game.S.rider[k], func(x): rider(k, x))
-func _colours(v: Container, name_: String, k: String, l := Words.COLOURS) -> void: _r(v, name_, k, l.map(func(q): return q[1]), l.map(func(q): return q[0]))
+func _colours(v: Container, name_: String, k: String, l := Words.COLOURS) -> void: var x := _choose(v, name_, l.map(func(q): return q[1]), l.map(func(q): return q[0]), func(): return Game.S.rider[k], func(c): rider(k, c)); x.dot = func(): return Color(Game.S.rider[k]) if Game.S.rider[k] != "" else null
 func have(t: Dictionary, pre: String) -> Array: return t.keys().filter(func(k): return t[k] != "" and (not Words.PRICE.has(pre + k) or Game.owns(pre + k)))
 func _p_you() -> void:
-	var v := _col(110, 90, 700); _head(v, "Who are you?" if main.phase == "make" else "Wardrobe"); _tabs(v); var s := _scroll(v, _hh() - 470 - Ui.size(60)); var R: Dictionary = Game.S.rider; close_up = 1.0 if tab < 2 else 0.0
+	var v := _col(110, 90, 740); _head(v, "Who are you?" if main.phase == "make" else "Wardrobe"); _tabs(v); var s := _scroll(v, _hh() - 470 - Ui.size(60)); var R: Dictionary = Game.S.rider; close_up = 1.0 if tab in [1, 2, 3] else .55 if tab == 0 else 0.0
 	match tab:
 		0:
-			_r(s, "Skin", "skin", Person.SKINS.keys().filter(func(k): return Person.SKINS[k] != ""), Person.SKINS.values().filter(func(k): return k != "")); _amount(s, "Lighter, darker", func(): return R.tone, func(x): rider("tone", x), .7, 1.15, .05); _r(s, "Eyes", "eye", Person.EYES, ["Brown", "Light brown", "Green", "Sea green", "Blue", "Light blue", "Deep blue", "Grey", "Ice"]); _amount(s, "Freckles", func(): return R.freckles, func(x): rider("freckles", x), 0.0, 1.0); _amount(s, "Blush", func(): return R.blush, func(x): rider("blush", x), 0.0, 1.0); _amount(s, "Lipstick", func(): return R.lips, func(x): rider("lips", x), 0.0, 1.0); _colours(s, "Lip colour", "lip", Words.LIPS); _amount(s, "Height", func(): return R.height, func(x): rider("height", x), .92, 1.08, .02)
-			for k in Person.FACE: _amount(s, k.replace("asian", "eyes_and_cheeks_1").replace("african", "eyes_and_cheeks_2").replace("weight", "build").replace("_", " ").capitalize().replace("Eyes And Cheeks", "Features"), func(): return R.shapes.get(k, 0.0), func(x): shape(k, x))
-		1: _r(s, "Hair", "hair", Person.HAIRS.keys(), Person.HAIRS.values()); _colours(s, "Colour", "hair_col", Words.HAIR); _colours(s, "Ends", "ends", [["The same", ""]] + Words.HAIR.slice(8) + Words.COLOURS); _colours(s, "Brows", "brow", [["Like the hair", ""]] + Words.HAIR.slice(0, 8))
+			var fs := Person.READY.keys(); _choose(s, "Begin with", fs, fs, func(): var k := _ready_face(); return k if k != "" else "Your own", _take_face, "Eight faces to begin with. Everything can be changed afterwards.")
+			_r(s, "Skin", "skin", Person.SKINS.keys().filter(func(k): return Person.SKINS[k] != ""), Person.SKINS.values().filter(func(k): return k != "")); _amount(s, "Lighter, darker", func(): return R.tone, func(x): rider("tone", x), .7, 1.15, .05); _r(s, "Eyes", "eye", Person.EYES, ["Brown", "Light brown", "Green", "Sea green", "Blue", "Light blue", "Deep blue", "Grey", "Ice"]); _amount(s, "Freckles", func(): return R.freckles, func(x): rider("freckles", x), 0.0, 1.0)
+			_amount(s, "Height", func(): return R.height, func(x): rider("height", x), .92, 1.08, .02); _amount(s, "Build", func(): return R.shapes.get("weight", 0.0), func(x): shape("weight", x)); _amount(s, "Strong", func(): return R.shapes.get("muscle", 0.0), func(x): shape("muscle", x))
+		1:
+			for g in FEATURES: var hd := Ui.label(g, 24, Ui.AMBER, 1); s.add_child(hd); for k in FEATURES[g]: _amount(s, "   " + FEATURES[g][k], func(): return R.shapes.get(k, 0.0), func(x): shape(k, x), 0.0 if k in ["asian", "african"] else -1.0)
+			_b(s, "An even face again", func(): R.shapes = {"weight": R.shapes.get("weight", 0.0), "muscle": R.shapes.get("muscle", 0.0)}; Game.dirty = true; _dress(); _again(), 26)
 		2:
+			_amount(s, "Lipstick", func(): return R.lips, func(x): rider("lips", x), 0.0, 1.0); _colours(s, "   Colour", "lip", Words.LIPS); _amount(s, "Eyeshadow", func(): return R.lids, func(x): rider("lids", x), 0.0, 1.0); _colours(s, "   Colour", "lid", Words.LIDS); _amount(s, "Blush", func(): return R.blush, func(x): rider("blush", x), 0.0, 1.0)
+			_b(s, "Nothing at all", func(): R.lips = 0.0; R.lids = 0.0; R.blush = 0.0; Game.dirty = true; _dress(); _again(), 26)
+		3: _r(s, "Hair", "hair", Person.HAIRS.keys(), Person.HAIRS.values()); _colours(s, "Colour", "hair_col", Words.HAIR); _colours(s, "Ends", "ends", [["The same", ""]] + Words.HAIR.slice(8) + Words.COLOURS); _colours(s, "Brows", "brow", [["Like the hair", ""]] + Words.HAIR.slice(0, 8))
+		4:
 			for q in [["Hat", "hat", Person.HATS, "hat_"], ["Top", "top", Person.TOPS, "top_"], ["Bottoms", "bottom", Person.BOTTOMS, "bottom_"], ["Boots", "boots", Person.BOOTS, "boots_"]]: var l := have(q[2], q[3]); _r(s, q[0], q[1], l, l.map(func(k): return q[2][k]))
 			_r(s, "Gloves", "gloves", [false, true], ["No", "Yes"]); _r(s, "Pattern", "top_kind", [0, 1, 2, 3, 4, 5, 6], ["Plain", "Checks", "Stripes", "Hoops", "Diamonds", "Dots", "Sash"]); if main.phase == "play": _say(_b(s, "More in the catalogue", open.bind("shop"), 26), "")
-		3: _colours(s, "Top", "top_col"); _colours(s, "Pattern", "top_col2"); _colours(s, "Bottoms", "bottom_col"); _colours(s, "Boots", "boots_col"); _colours(s, "Hat", "hat_col"); _colours(s, "Gloves", "gloves_col")
+		5: _colours(s, "Top", "top_col"); _colours(s, "Pattern", "top_col2"); _colours(s, "Bottoms", "bottom_col"); _colours(s, "Boots", "boots_col"); _colours(s, "Hat", "hat_col"); _colours(s, "Gloves", "gloves_col")
 	v.add_child(Ui.gap(8)); _b(v, "Done" if main.phase == "make" else "Back", back, 32)
 	if main.phase == "make": _b(v, "Surprise me", _dice, 26)
 func _dice() -> void:
 	var R: Dictionary = Game.S.rider; var pick := func(a: Array): return a[randi() % a.size()]
-	R.skin = pick.call(["fair", "freckles", "natural", "bronze", "east", "deep"]); R.hair = pick.call(Person.HAIRS.keys().slice(0, 8)); R.hair_col = pick.call(Words.HAIR.slice(0, 9))[1]; R.eye = pick.call(Person.EYES); R.top = pick.call(["tshirt", "shirt", "polo"]); R.top_col = pick.call(Words.COLOURS)[1]; R.top_col2 = pick.call(Words.COLOURS)[1]; R.top_kind = randi() % 4; R.freckles = maxf(0.0, randf() * 1.6 - .8)
-	for k in Person.FACE: R.shapes[k] = snappedf(randf_range(-.4, .4), .1)
-	R.shapes.asian = 0.0; R.shapes.african = 0.0; rider("bottom", "jeans"); _again()
+	_take_face(pick.call(Person.READY.keys()))
+	for k in Person.FACE: if not k in ["asian", "african", "weight", "muscle"]: R.shapes[k] = clampf(snappedf(float(R.shapes.get(k, 0.0)) + randf_range(-.3, .3), .1), -1, 1)
+	R.hair = pick.call(Person.HAIRS.keys().slice(0, 8)); R.hair_col = pick.call(Words.HAIR.slice(0, 9))[1]; R.eye = pick.call(Person.EYES); R.top = pick.call(["tshirt", "shirt", "polo"]); R.top_col = pick.call(Words.COLOURS)[1]; R.top_col2 = pick.call(Words.COLOURS)[1]; R.top_kind = randi() % 4; rider("bottom", "jeans"); _again()
 func _made() -> void: naming = {}; stack.clear(); page = ""; open("name")
 
 # --- a name, letter by letter or from the keyboard ---------------------------------------------

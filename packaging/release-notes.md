@@ -1,3 +1,12 @@
+**Foalsong 0.4.2**
+
+- **The rider stuck in the horse is fixed:** naming a new foal while riding left her in the saddle and sent an invisible girl walking. Going to bed, travelling or entering a class halfway on or off a horse could do much the same. A robot now plays thousands of random moves to look for such things.
+- **Also fixed:** a crash when leaving a class while it was still being set up, a led horse getting lost when a class began, horses one could walk through after whistling, and doing two jobs at once.
+- **Choosing who you are:** eight faces to begin with, clearer pages, a closer look in good light, and no hat over the hair. Turn her with the right stick or the mouse.
+- **Make-up sits where it should:** lipstick stays on the lips whatever the shape of the face. New: eyeshadow, and more lip colours.
+- **Hair** has soft edges, and the curls are real curls.
+- **Trees:** far trees were split into a light and a dark half. Not any more.
+
 **Foalsong 0.4.1**
 
 - **Riding is smooth:** horse and rider jerked up to 40 cm at every stride of a canter or gallop, and the camera shook with them. Both are gone. Jumps, landings and hoofs flow too.

@@ -30,6 +30,7 @@ func _process(dt: float) -> void:
 	var s := ctl.move(); var dir := Vector2.ZERO; if not frozen and main.can_move(): dir = s.rotated(-cam.yaw) if s.length() > .01 else Vector2.ZERO
 	var free: bool = not frozen and main.can_move()
 	if auto_ != Vector2.ZERO: dir = auto_
+	_whole()
 	match mode:
 		"foot": drive(dt, dir, ctl.strength("go") if free else 0.0)
 		"up": _up(dt)
@@ -60,12 +61,35 @@ func put_down() -> void:
 	hold = ""; who.anim.carry_r = 0.0
 
 func sit(s: Steed) -> void:
-	steed = s; mode = "ride"; s.busy = ""; s.graze = 0.0; position = s.position; if who.get_parent() != s.h: s.h.mount(who)
+	if steed and steed != s: stand()
+	if led == s: led = null
+	skip_ = null; who.anim.climb = 1.0; steed = s; mode = "ride"; s.busy = ""; s.graze = 0.0; position = s.position; if who.get_parent() != s.h: s.h.mount(who)
 	mounted.emit()
 func get_on(s: Steed) -> void:
 	if mode != "foot": return
 	put_down(); led = null; steed = s; mode = "up"; t = 0.0; from = global_transform; s.busy = "held"; s.graze = 0.0; skip_ = s; who.anim.speed = 0.0; Sound.play("leather", s.position + Vector3.UP, -6.0)
 	var l := s.global_transform.affine_inverse() * position; side_ = -1.0 if l.x < 0.0 else 1.0; from = Transform3D(Basis(Vector3.UP, s.yaw + PI * .5 * side_), s.position + s.global_basis.x * side_ * .62 * s.size() + s.fwd() * .1); from.origin.y = w.level(from.origin.x, from.origin.z)
+## on her own feet at once, whatever she was doing. Everything that takes her off a horse without the climb comes through here:
+## where it was copied instead, one copy forgot to take her out of the saddle, and a player walked off without a body
+func stand() -> void:
+	var s := steed; if s: position = beside(side_) if mode != "up" or t > STEP else position; yaw = s.yaw + side_ * PI * .5
+	for o in Steed.all: if o.h.rider == who: o.h.mount(null)
+	if who.get_parent() != self:
+		if who.get_parent(): who.get_parent().remove_child(who)
+		add_child(who)
+	who.transform = Transform3D.IDENTITY; who.anim.climb = 1.0; who.anim.seated = 0.0; who.anim.reset(); who.anim.speed = 0.0; who.anim.pat = 0.0
+	mode = "foot"; skip_ = null; steed = null; pat_t = 0.0; speed = 0.0; rotation.y = yaw
+	if s and s.busy in ["", "held"]: s.busy = "wait"
+## halfway up or down: be there. Before anything that moves her or her horse somewhere else
+func settle() -> void:
+	if mode == "up" and steed: sit(steed)
+	elif mode == "down": stand()
+## should all else fail, she is put right within a frame, and it is written down
+var healed := 0                     # the robot tests want this to stay 0
+func _whole() -> void:
+	var on := mode == "ride" or mode == "down" or (mode == "up" and t > STEP + .1)
+	if on and (steed == null or not is_instance_valid(steed) or who.get_parent() != steed.h or steed.h.rider != who): healed += 1; push_warning("rider put right: " + mode); if steed and is_instance_valid(steed): steed.h.mount(who)
+	if on and steed == null or not on and mode != "up" and (who.get_parent() != self or steed != null): healed += 1; push_warning("walker put right: " + mode); var m := mode; stand(); mode = "still" if m == "still" else "foot"
 const STEP := .30                  # walks up to the saddle
 const CLIMB := 1.15
 func beside(sd: float) -> Vector3: var o: Vector3 = steed.position + steed.global_basis.x.normalized() * sd * .66 * steed.size(); o.y = w.level(o.x, o.z); return o
@@ -84,5 +108,4 @@ func get_off() -> void:
 func _down(dt: float) -> void:
 	t += dt; var k := clampf(t / .95, 0, 1); who.anim.climb = minf(1.0 - k, .999); position = steed.position.lerp(beside(side_), smoothstep(.1, .85, k)); yaw = steed.yaw; steed.drive(minf(dt, .05), Vector2.ZERO)
 	if k >= 1.0:
-		var s := steed; position = beside(side_); s.h.mount(null); who.get_parent().remove_child(who); add_child(who); who.transform = Transform3D.IDENTITY; who.anim.climb = 1.0; who.anim.seated = 0.0; who.anim.reset(); who.anim.speed = 0.0
-		mode = "foot"; skip_ = null; steed = null; s.busy = "wait"; yaw = s.yaw + side_ * PI * .5; rotation.y = yaw; who.anim.update(0.0); got_off.emit()
+		stand(); who.anim.update(0.0); got_off.emit()

@@ -99,6 +99,9 @@ func _on_foot(dt: float) -> void:
 	var L := lerpf(lerpf(len_w, len_j, sw), len_r, sr) * (p.J[Person.idx.thigh_l].y / .9)
 	phase = fposmod(phase + speed * dt / maxf(L, .2), 1.0)
 	_mix("idle", (_t + _seed) / clips.idle.time, 1.0); for q in [4, 5]: _q[q] = _q[q].slerp(Quaternion.IDENTITY, .75)
+	if calm > 0.0:
+		_root = Vector3(_root.x * (1.0 - calm), _root.y, _root.z * (1.0 - calm))
+		for q in B.size(): if Person.names[B[q]].begins_with("spine") or Person.names[B[q]] in ["pelvis", "neck_01", "head"]: _q[q] = _q[q].slerp(Quaternion.IDENTITY, calm)
 	var mv := smoothstep(.05, .75, v)
 	if mv > .001:
 		var q0 := _q.duplicate(); var r0 := _root; _mix("walk", phase, 1.0); if sw > .001: _mix("jog", phase, sw); if sr > .001: _mix("run", phase, sr)
@@ -158,6 +161,7 @@ func _set_rot(n: String, b: Basis, w := 1.0) -> void:
 
 ## getting on and off: 0 stands beside the horse, 1 sits. Foot in the iron, up, the other leg over its back, down into the saddle
 var climb := 1.0
+var calm := 0.0                     # stands still to be looked at
 var climb_side := -1.0             # which side she gets on from, -1 its left
 var face := 0.0                    # how far she is turned from where the horse looks
 func _climbing() -> void:

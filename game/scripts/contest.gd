@@ -82,21 +82,20 @@ func note(t: String, secs := 1.6) -> void: watch = [t, main.clock + secs]
 func begin() -> void:
 	pl.frozen = true; main.life.moving = true; await main.hud.fade(1.0, .4).finished
 	s = main.life.herd[Game.horse().id]; if K.get("foal", false): s = main.life.herd[main.life.get_meta("foal")]
-	if pl.mode == "ride" and pl.steed != s: pl.steed.h.mount(null); _down()
-	if K.get("foal", false):
-		if pl.mode == "ride": pl.steed.h.mount(null); _down()
+	pl.settle(); main.life.let_go(); if pl.steed and (pl.steed != s or K.get("foal", false)): var o := pl.steed; pl.stand(); main.life.home(o)
+	if K.get("foal", false): pl.put_down()
 	else:
 		if not main.life.ready(s): main.life.tack_up(s)
-		if pl.mode != "ride": pl.put_down(); pl.led = null; pl.sit(s)
+		if pl.mode != "ride": pl.put_down(); pl.sit(s)
 	s.figure(); s.breath = 100.0; s.spent = false; s.busy = ""; call("_make_" + kind); s.landed.connect(_landed); s.refused.connect(_refuse); _start_place(); main.cam.tight = 1.0; if main.life.folk.size(): for f in main.life.folk.values(): f.visible = false
 	main.here = "?"; band = _band(); add_child(band); main.hud.drop_hints(); await get_tree().process_frame; await get_tree().process_frame; main.life.moving = false; main.hud.fade(0.0, .7); phase = "ready"; count = 3.6 if not Game.testing else .2; main.hud.say_hint(K.tip, 8.0); note(LEVELS[level] + "  ·  " + K.name, 2.4); main.retune()
-func _down() -> void: var o := pl.steed; pl.who.get_parent().remove_child(pl.who); pl.add_child(pl.who); pl.who.transform = Transform3D.IDENTITY; pl.who.anim.seated = 0.0; pl.who.anim.reset(); pl.mode = "foot"; pl.steed = null; o.busy = "wait"; main.life.home(o)
 func _start_place() -> void:
 	var a: Vector2 = ready_at[0]; var p := w.places.at(a.x, a.y)
 	if K.get("foal", false): pl.put(p, ready_at[1]); s.put(w.places.at(a.x + 1.4, a.y + 1.0), ready_at[1]); main.life.lead(s)
 	else: s.put(p, ready_at[1]); pl.position = p
 	main.cam.zoom = 1.0; main.cam.snap()
 func leave(at_once := false) -> void:
+	if phase == "build": return      # not here yet: nothing to leave
 	s.landed.disconnect(_landed); s.refused.disconnect(_refuse); s.top_k = 1.0; main.cam.tight = 0.0; main.cam.lead = Vector3.ZERO; pl.frozen = false; main.contest = null; ctl.fake.clear(); for f in main.life.folk.values(): f.visible = true
 	main.life.crowd_busy(false)
 	if not at_once: main.life.arrive(K.at)

@@ -79,6 +79,7 @@ class Row extends Button:
 	var show_: Callable
 	var step: Callable
 	var drag := false
+	var dot := Callable()          # the colour itself, beside its name
 	func _init(name_: String, show: Callable, change: Callable) -> void:
 		text = name_; show_ = show; step = change; alignment = HORIZONTAL_ALIGNMENT_LEFT; add_theme_font_size_override("font_size", Ui.size(26)); size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6)); mouse_entered.connect(grab_focus)
@@ -103,4 +104,5 @@ class Row extends Button:
 			var w := float(Ui.size(220)); var tv := str(v[1]); draw_string(Ui.f_ui, Vector2(right - w - 24 - Ui.f_ui.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, y + fs * .34), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col); v = v[0]; draw_rect(Rect2(right - w, y - 2, w, 4), Color(Ui.PALE, .2)); draw_rect(Rect2(right - w, y - 2, w * v, 4), Ui.AMBER); draw_circle(Vector2(right - w + w * v, y), 8 if on else 6, Ui.PALE)
 		else:
 			var tw := Ui.f_ui.get_string_size(str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var mid := right - Ui.size(150); draw_string(Ui.f_ui, Vector2(mid - tw * .5, y + fs * .34), str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+			if dot.is_valid(): var dc: Variant = dot.call(); if dc is Color: draw_circle(Vector2(mid - tw * .5 - Ui.size(20), y), Ui.size(9), Color(Ui.PALE, .8)); draw_circle(Vector2(mid - tw * .5 - Ui.size(20), y), Ui.size(8), dc)
 			if on: for sg in [-1.0, 1.0]: var x: float = mid + sg * Ui.size(140); draw_colored_polygon([Vector2(x + sg * 9, y), Vector2(x, y - 8), Vector2(x, y + 8)], Ui.AMBER)

@@ -4,13 +4,24 @@ extends Node3D
 
 const DIR := "res://assets/rider/"
 const SKINS := {"fair": "Fair", "freckles": "Rosy", "natural": "Warm", "bronze": "Sun-kissed", "east": "Golden", "deep": "Deep", "older": "Older", "man": "", "man_deep": "", "man_old": ""}
-const HAIRS := {"braid": "Braid", "ponytail": "Ponytail", "long": "Long", "waves": "Loose waves", "bob": "Tousled bob", "fringe": "Fringe", "wavy": "Curls", "afro": "Afro", "short": "Short", "none": "None"}
+const HAIRS := {"braid": "Braid", "ponytail": "Ponytail", "long": "Long", "waves": "Loose waves", "bob": "Swept bob", "fringe": "Fringe", "wavy": "Curls", "afro": "Afro", "short": "Short", "none": "None"}
 const TOPS := {"tshirt": "T-shirt", "polo": "Polo shirt", "shirt": "Shirt", "blouse": "Laced blouse", "sweater": "Fisherman's jumper", "knit": "Cable knit", "lusekofta": "Nordic cardigan", "hoodie": "Hoodie", "jacket": "Show jacket", "dungarees": "Dungarees"}
 const BOTTOMS := {"breeches": "Breeches", "jeans": "Jeans", "bootcut": "Bootcut jeans"}
 const BOOTS := {"tallboots": "Riding boots", "ankleboots": "Jodhpur boots", "trainers": "Trainers"}
 const HATS := {"none": "None", "helmet": "Riding helmet", "velvet": "Velvet cap", "straw": "Straw hat", "stetson": "Western hat", "fedora": "Trilby", "beanie": "Woolly hat"}
 const EYES := ["brown", "brownlight", "green", "bluegreen", "blue", "lightblue", "deepblue", "grey", "ice"]
 const FACE := ["weight", "muscle", "face_width", "face_length", "roundness", "eye_size", "eye_tilt", "eye_apart", "brow_height", "nose_width", "nose_length", "nose_tip", "nose_bridge", "cheekbones", "cheeks", "mouth_width", "lips", "chin", "jaw", "ears", "asian", "african"]
+## faces to begin with: everything can be changed afterwards
+const READY := {
+	"Clover": {"skin": "fair", "eye": "green", "hair": "braid", "hair_col": "a44a1e", "freckles": .7, "shapes": {"roundness": .4, "nose_tip": .4, "cheeks": .3, "eye_size": .3, "mouth_width": .2, "chin": -.2}},
+	"Hazel": {"skin": "natural", "eye": "brownlight", "hair": "waves", "hair_col": "5a3018", "freckles": .0, "shapes": {"face_length": .1, "cheekbones": .4, "lips": .3, "eye_tilt": .2, "nose_width": -.3, "jaw": -.2}},
+	"Ivy": {"skin": "natural", "eye": "lightblue", "hair": "long", "hair_col": "d8b070", "freckles": .0, "shapes": {"face_width": -.3, "eye_size": .2, "nose_length": -.2, "nose_width": -.3, "lips": .1, "chin": .2, "brow_height": .2}},
+	"Juniper": {"skin": "bronze", "eye": "brown", "hair": "ponytail", "hair_col": "3a2114", "freckles": .2, "shapes": {"cheekbones": .5, "eye_tilt": .3, "mouth_width": .4, "lips": .3, "jaw": .1, "nose_bridge": .2}},
+	"Mei": {"skin": "east", "eye": "brown", "hair": "fringe", "hair_col": "15100e", "freckles": .0, "shapes": {"asian": .8, "roundness": .2, "eye_size": .1, "nose_length": -.2, "chin": -.1, "lips": .2}},
+	"Amara": {"skin": "deep", "eye": "brown", "hair": "afro", "hair_col": "15100e", "freckles": .0, "shapes": {"african": .7, "cheekbones": .4, "eye_size": .3, "lips": .1, "jaw": -.2, "face_width": -.1}},
+	"Rosalind": {"skin": "freckles", "eye": "grey", "hair": "bob", "hair_col": "6e2418", "freckles": .3, "shapes": {"roundness": .5, "cheeks": .5, "nose_tip": .2, "eye_apart": .2, "mouth_width": -.2, "lips": .3}},
+	"Wren": {"skin": "bronze", "eye": "bluegreen", "hair": "wavy", "hair_col": "7a4e2c", "freckles": .5, "shapes": {"african": .25, "eye_size": .4, "nose_width": .1, "lips": .3, "chin": -.2, "roundness": .2}},
+}
 const MIXES := ["_blink", "_smile", "_open", "_brow"]
 static var info := {}
 static var _all: PackedByteArray
@@ -31,7 +42,7 @@ var anim: PersonAnim
 var V: PackedVector3Array
 
 static func fresh() -> Dictionary:
-	return {"shapes": {}, "height": 1.0, "skin": "natural", "tone": 1.0, "blush": .3, "freckles": .0, "lips": .15, "lip": "a83a3f", "hair": "braid", "hair_col": "5a3018", "ends": "", "eye": "green", "brow": "",
+	return {"shapes": {}, "height": 1.0, "skin": "natural", "tone": 1.0, "blush": .3, "freckles": .0, "lips": .15, "lip": "a83a3f", "lids": .0, "lid": "a87860", "hair": "braid", "hair_col": "5a3018", "ends": "", "eye": "green", "brow": "",
 		"top": "shirt", "top_col": "b8344a", "top_col2": "f2e8d8", "top_kind": 1, "bottom": "jeans", "bottom_col": "e8dfcc", "boots": "ankleboots", "boots_col": "4a2a18", "gloves": false, "gloves_col": "2a1c16", "hat": "none", "hat_col": "2a2440"}
 
 static func load_all() -> void:
@@ -110,6 +121,10 @@ func wearing() -> Array:
 func _mesh(n: String, src: String, skin: Skin, hide: Dictionary, half: int) -> void:
 	if not parts.has(n): var m := MeshInstance3D.new(); m.name = n; sk.add_child(m); m.skeleton = NodePath(".."); parts[n] = m
 	var A := []; A.resize(Mesh.ARRAY_MAX); var P := _fit(src, V); var N := v3(fl(src + "_n")); var vi := il(src + "_vi"); var ix := il(src + "_ix")
+	if HAIRS.has(n):      # one normal for each point, whatever picture piece it belongs to: curls are round, not cut like glass
+		var sm := {}
+		for q in vi.size(): sm[vi[q]] = sm.get(vi[q], Vector3.ZERO) + N[q]
+		for q in vi.size(): var e: Vector3 = sm[vi[q]]; if e.length() > .2: N[q] = e.normalized()
 	if half > 0:
 		var o := PackedInt32Array(); var line: float = V[int(info.bones[idx.neck_01].c)].y + .012
 		for t in range(0, ix.size(), 3):
@@ -139,17 +154,27 @@ func _mat(n: String, sh: String) -> ShaderMaterial:
 	if parts.has(n): parts[n].material_override = mats[n]
 	return mats[n]
 
+## a second, soft layer on hair and brows for the one that is looked at closely: hers
+var close := false
+func _soft(n: String) -> void:
+	if not parts.has(n) or not mats.has(n): return
+	var m: ShaderMaterial = mats[n]; if not close: m.next_pass = null; return
+	var curls: bool = m.shader.resource_path.ends_with("curls.gdshader"); var q := ShaderMaterial.new(); q.shader = m.shader if curls else load("res://shaders/locks_soft.gdshader")
+	for u in m.shader.get_shader_uniform_list(): var v: Variant = m.get_shader_parameter(u.name); if v != null: q.set_shader_parameter(u.name, v)
+	if curls: q.set_shader_parameter("shell", 1.0)
+	m.next_pass = q
 func paint() -> void:
 	var pat := Horse.tex("pattern.png")
 	for n in ["skin", "head"]:
-		var m := _mat(n, "res://shaders/skin.gdshader"); m.set_shader_parameter("tex", tex("skin_" + look.skin)); m.set_shader_parameter("pattern", pat); m.set_shader_parameter("tone", Color(1, 1, 1) * float(look.tone)); for k in ["blush", "freckles", "lips"]: m.set_shader_parameter(k, look[k])
+		var m := _mat(n, "res://shaders/skin.gdshader"); m.set_shader_parameter("tex", tex("skin_" + look.skin)); m.set_shader_parameter("pattern", pat); m.set_shader_parameter("tone", Color(1, 1, 1) * float(look.tone)); m.set_shader_parameter("makeup", tex("makeup")); m.set_shader_parameter("lid_col", Color(look.get("lid", "8a6a9a"))); for k in ["blush", "freckles", "lips", "lids"]: m.set_shader_parameter(k, look.get(k, 0.0))
 		m.set_shader_parameter("lip_col", Color(look.lip))
 	var hc := Color(look.hair_col)
-	if parts.has(look.hair): var m := _mat(look.hair, "res://shaders/locks.gdshader"); m.set_shader_parameter("tex", tex("hair_" + look.hair)); m.set_shader_parameter("dye", hc); m.set_shader_parameter("ends", Color(look.ends) if look.ends != "" else hc); m.set_shader_parameter("ends_k", 1.0 if look.ends != "" else 0.0); m.set_shader_parameter("hat", 0.0 if look.hat == "none" else 1.0)
+	if parts.has(look.hair): var m := _mat(look.hair, "res://shaders/curls.gdshader" if look.hair == "afro" else "res://shaders/locks.gdshader"); m.set_shader_parameter("tex", tex("hair_" + look.hair)); m.set_shader_parameter("dye", hc); m.set_shader_parameter("ends", Color(look.ends) if look.ends != "" else hc); m.set_shader_parameter("ends_k", 1.0 if look.ends != "" else 0.0); m.set_shader_parameter("hat", 0.0 if look.hat == "none" else 1.0)
 	var b := _mat("brows", "res://shaders/locks.gdshader"); b.set_shader_parameter("tex", tex("brows")); b.set_shader_parameter("dye", Color(look.brow) if look.brow != "" else hc.darkened(.35)); b.set_shader_parameter("hat", 0.0)
 	var la := _mat("lashes", "res://shaders/locks.gdshader"); la.set_shader_parameter("tex", tex("lashes")); la.set_shader_parameter("dye", Color(.03, .02, .02)); la.set_shader_parameter("hat", 0.0)
 	var e := StandardMaterial3D.new(); e.albedo_texture = tex("eye_" + look.eye); e.roughness = .08; e.metallic_specular = .5; e.albedo_color = Color(.92, .9, .9); parts["eyes"].material_override = e; parts["eyes"].cast_shadow = 0
 	var t := StandardMaterial3D.new(); t.albedo_texture = tex("teeth"); t.roughness = .3; parts["teeth"].material_override = t; parts["teeth"].cast_shadow = 0
+	for n in [look.hair, "brows", "lashes"]: _soft(n)
 	_wear(look.top, look.top_col, look.top_col2, look.top_kind, 0.0)
 	if parts.has(look.bottom): _wear(look.bottom, look.bottom_col, look.bottom_col, 0, 0.0)
 	# breeches and jeans go inside tall boots

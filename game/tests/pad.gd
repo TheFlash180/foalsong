@@ -44,7 +44,7 @@ func _ready() -> void:
 			for pg in ["title", "update"]: m.menu.open(pg, true); await w(.25); await walk("%s, new version %d, letters %.1f" % [pg, st, tx])
 	Game.set_.text = 1.0; u.state = u.NONE; u.new_ = {}; u.plan = ""; m.menu.open("title", true); await w(.2)
 	# a new girl, made with the controller
-	Game.S.name = ""; m.begin(); await w(2.2); ok(m.menu.page == "you" and at() != null, "who are you"); for i in 4: await walk("you %d" % i); await press(JOY_BUTTON_RIGHT_SHOULDER); await w(.1)
+	Game.S.name = ""; m.begin(); await w(2.2); ok(m.menu.page == "you" and at() != null, "who are you"); for i in m.menu.TABS.you.size(): await walk("you %d" % i); await press(JOY_BUTTON_RIGHT_SHOULDER); await w(.1)
 	await press(JOY_BUTTON_B); await w(.4); ok(m.menu.page == "name", "her name: " + m.menu.page); await walk("name"); m.menu.typed = "Unicorn"; m.menu._named(); await w(2.5); ok(m.phase == "play", "then the farm: " + m.phase)
 	while m.talk.on: await press(JOY_BUTTON_A)
 	Game.S.coins = 9000; Game.S.medals = {"jump": [3, 2, 1, 0, 0], "race": [2, 0, 0, 0, 0]}; m.tale.n = 12

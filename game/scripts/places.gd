@@ -211,7 +211,10 @@ func hitch(m: Make, p: Vector3, turn: float) -> void:
 	m.push(p, turn); for x in [-1.3, 1.3]: m.pole(Vector3(x, -.2, 0), Vector3(x, 1.15, 0), .08, .07, Make.WOOD, OAK)
 	m.pole(Vector3(-1.6, 1.05, 0), Vector3(1.6, 1.05, 0), .055, .055, Make.WOOD, OAK); m.pop(); w.solids.box(p.x, p.z, 1.5, .1, turn, p.y - 1, p.y + 1.2)
 func mounting(m: Make, p: Vector3) -> void:
-	for i in 3: m.box(p + Vector3(0, .12 + i * .22, i * .24), Vector3(.7, .24, .72 - i * .24 + .2), Make.BOARD, WHITE)
+	for i in 3:      # three oak treads between painted sides
+		var y := .22 * (i + 1); var z := -.24 + i * .26; m.box(p + Vector3(0, y, z), Vector3(.74, .045, .30), Make.WOOD, OAK); m.box(p + Vector3(0, y - .12, z - .12), Vector3(.60, .19, .03), Make.WOOD, DARK)
+		for s in [-1.0, 1.0]: m.box(p + Vector3(s * .32, y * .5 - .05, z), Vector3(.05, y + .08, .27), Make.PAINT, TEAL)
+	for y in [.18, .46]: m.box(p + Vector3(0, y, .40), Vector3(.60, .09, .03), Make.WOOD, OAK)
 	w.solids.box(p.x, p.z + .2, .36, .45, 0.0, p.y - 1, p.y + .66)
 func shelter(m: Make, p: Vector3, turn: float) -> void:
 	m.push(p, turn); m.push(Vector3(0, 0, -1.8), 0.0); m.wall(-3, 3, -.3, 2.3, Make.WOOD, OAK, [], true); m.pop(); for s in [-1.0, 1.0]: m.push(Vector3(s * 3, 0, 0), PI * .5); m.wall(-1.8, 1.8, -.3, 2.3, Make.WOOD, OAK, [], true); m.pop(); m.box(Vector3(s * 3, 1.3, 1.8), Vector3(.16, 2.9, .16), Make.WOOD, DARK)

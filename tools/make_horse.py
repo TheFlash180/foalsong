@@ -32,14 +32,14 @@ def tail_of(n):
     if n=='pelvis': return (0,1.33,.95)
     return tuple(J0[k[0]])
 # ---------------------------------------------------------------- the breeds: how the draft body is warped. 1 or 0 = as the source
-W=dict(leg=1.0,leg_t=1.0,knob=0.,bw=1.,bd=1.,bl=1.,withers=0.,croup=0.,neck_t=1.,neck_l=0.,neck_up=0.,crest=0.,head=1.,head_w=1.,dish=0.,muz=1.,ear=1.,hoof=1.,rump=1.,size=1.)
+W=dict(leg=1.0,leg_t=1.0,knob=0.,fet=1.,bw=1.,bd=1.,bl=1.,withers=0.,croup=0.,neck_t=1.,neck_l=0.,neck_up=0.,crest=0.,head=1.,head_w=1.,dish=0.,muz=1.,ear=1.,hoof=1.,rump=1.,size=1.)
 TYPES={
  'warm':dict(leg=1.15,leg_t=.80,knob=.10,bw=.83,bd=.93,bl=.97,withers=.050,croup=.030,neck_t=.80,neck_l=.05,neck_up=.06,head=.93,head_w=.90,muz=.93,ear=.95,hoof=.86,rump=.86,size=.98),
  'race':dict(leg=1.27,leg_t=.72,knob=.13,bw=.73,bd=.87,bl=.99,withers=.066,croup=.030,neck_t=.70,neck_l=.08,neck_up=-.02,head=.90,head_w=.84,muz=.90,ear=.95,hoof=.80,rump=.80,size=.94),
  'arab':dict(leg=1.17,leg_t=.70,knob=.12,bw=.77,bd=.87,bl=.88,withers=.040,croup=.006,neck_t=.70,neck_l=.06,neck_up=.20,crest=.018,head=.84,head_w=.90,dish=.020,muz=.76,ear=.86,hoof=.80,rump=.80,size=.93),
  'draft':dict(leg=1.02,leg_t=.98,knob=.03,bw=1.03,bd=1.0,bl=1.0,withers=.030,croup=.010,neck_t=.96,neck_l=.02,neck_up=.08,crest=.03,head=1.0,head_w=1.0,muz=1.0,ear=1.0,hoof=1.05,rump=1.0,size=1.05),
  'pony':dict(leg=.93,leg_t=.93,knob=.05,bw=.98,bd=.97,bl=.93,withers=.012,croup=.020,neck_t=.88,neck_l=-.03,neck_up=.05,crest=.02,head=.93,head_w=1.0,dish=.006,muz=.88,ear=.80,hoof=.90,rump=.95,size=.82),
- 'foal':dict(leg=1.56,leg_t=.80,knob=.24,bw=.62,bd=.74,bl=.70,withers=.020,croup=.020,neck_t=.60,neck_l=-.10,neck_up=.12,head=.86,head_w=.86,dish=-.010,muz=.70,ear=1.02,hoof=.74,rump=.64,size=.53)}
+ 'foal':dict(leg=1.42,leg_t=.56,knob=.26,fet=.35,bw=.74,bd=.86,bl=.72,withers=.034,croup=.016,neck_t=.68,neck_l=-.06,neck_up=.16,head=.80,head_w=1.02,dish=-.030,muz=1.08,ear=1.15,hoof=.74,rump=.76,size=.56)}
 AX={'F':np.array([(.80,.175,-.295),(.455,.18,-.315),(.30,.18,-.305),(.165,.183,-.292),(.085,.186,-.37),(0,.19,-.40)]),'H':np.array([(.88,.185,.72),(.545,.165,1.0),(.30,.165,1.03),(.165,.168,1.045),(.085,.172,.99),(0,.18,.97)])}
 def warp(P,o):
     q={**W,**o}; p=P.copy(); x,y,z=p.T
@@ -70,7 +70,7 @@ def warp(P,o):
     for k,A in AX.items():
         f=(P[:,2]>.35) if k=='H' else (P[:,2]<=.35); w=sm(P[:,1],.86,.60)*f*(1-hw)*(np.abs(P[:,0])>.02)
         o_=A[::-1]; cx=np.interp(P[:,1],o_[:,0],o_[:,1])*side+side*.17*(inn-1)*lx; cz=np.interp(P[:,1],o_[:,0],o_[:,2])
-        jt=np.exp(-((P[:,1]-(.545 if k=='H' else .455))/.07)**2)+np.exp(-((P[:,1]-.165)/.045)**2); g=q['leg_t']+q['knob']*jt; g=g+(q['hoof']-g)*sm(P[:,1],.13,.08)
+        jt=np.exp(-((P[:,1]-(.545 if k=='H' else .455))/.07)**2)+q['fet']*np.exp(-((P[:,1]-.165)/.045)**2); g=q['leg_t']+q['knob']*jt; g=g+(q['hoof']-g)*sm(P[:,1],.13,.08)
         p[:,0]+=w*(g-1)*(p[:,0]-cx); p[:,2]+=w*(g-1)*(p[:,2]-cz)
     # --- heights: depth of the chest, then length of the legs
     y=p[:,1].copy(); D=q['bd']; y=np.where(y>1.36,y,np.where(y>.76,1.36-(1.36-y)*D,y+.60*(1-D)))
@@ -154,17 +154,19 @@ def build(tn):
     # --- mane: three layers, falling to the right, and some hair that will not lie
     cc=[];meta=[]
     SEG=7
-    def fall(k,side,ln,wd,lift,out_,back,col,rs):
+    def fall(k,side,ln,wd,lift,out_,back,col,lay_):
         a=np.array([np.interp(k,np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw=np.array([np.interp(min(k+.03,1),np.linspace(0,1,60),cr[:,j])-np.interp(max(k-.03,0),np.linspace(0,1,60),cr[:,j]) for j in range(3)]); fw/=np.linalg.norm(fw)
-        c=[a+np.array([side*.004,-.012,0])*sz]; dv=np.array([side*.55,lift,.0]); 
+        # the roots sit across the top of the neck, a little on the other side of the middle, so no skin shows between
+        top=a[1]; c=[a+np.array([-side*.020,-.006,0])*sz]; dv=np.array([side*.95,.30+lift*.12,.0]); dv/=np.linalg.norm(dv)
         for s in range(SEG):
             st=ln/SEG*sz; dv=dv*.52+np.array([side*.16,-1.0,back])*.48; dv/=np.linalg.norm(dv); q=c[-1]+dv*st; lim=wf(q[None,1:])[0]+out_*sz*(.35+.65*(s+1)/SEG)
-            if abs(q[0])<lim: q[0]=side*lim
+            if s==0: q=a+np.array([side*.016,.008+.010*lay_,0])*sz      # over the top first
+            elif abs(q[0])<lim: q[0]=side*lim
             c.append(q)
         c=np.array(c); w_=wd*sz*np.array([.75,1,1.05,1.05,1,.95,.85,.6]); return strip(c,np.tile(fw,(SEG+1,1)),w_,0,NC,SEG)
     for lay,(n,ln,wd,lift,ou) in enumerate([(30,.30,.075,.75,.010),(30,.29,.070,1.0,.018),(26,.24,.06,1.3,.027)]):
         for i in range(n):
-            k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); l=ln*tap*r.uniform(.88,1.12); cc.append(fall(k,1,l,wd*r.uniform(.85,1.2),lift,ou,r.uniform(-.05,.22),0,0)); meta.append((k,int(r.integers(NC)),SEG))
+            k=np.clip((i+.5+r.uniform(-.35,.35))/n,0.02,.98); tap=.62+.38*np.sin(np.pi*min(k*1.15+.12,1)); l=ln*tap*r.uniform(.88,1.12); cc.append(fall(k,1,l,wd*r.uniform(.85,1.2),lift,ou,r.uniform(-.05,.22),0,lay)); meta.append((k,int(r.integers(NC)),SEG))
     for i in range(40): k=.02+.96*(i+r.uniform(.2,.8))/40; cc.append(fall(k,-1,.105*(.7+.3*np.sin(np.pi*k))*r.uniform(.7,1.25),.062,.55,.004,r.uniform(-.1,.3),0,0)); meta.append((k,int(r.integers(NC)),SEG))      # the crest seen from the other side
     part['mane']=(cc,meta)
     # --- a standing mane: foals and hogged horses. It stands up along the crest

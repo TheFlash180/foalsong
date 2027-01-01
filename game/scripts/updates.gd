@@ -53,7 +53,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# only this computer may stand in for the real page, for trying things out
 	if Game.opt("feed").begins_with("http://127.0.0.1:"): feed = Game.opt("feed")
-	elif Game.testing or Game.has("proof") or not OS.has_feature("template"): set_process(false); return
+	elif Game.testing and not Game.has("fetch") or Game.has("proof") or not OS.has_feature("template"): set_process(false); return
 	by_hand = feed == FEED and not (OS.get_name() == "Windows" and FileAccess.file_exists(OS.get_executable_path().get_base_dir().path_join("Uninstall.exe")))
 	DirAccess.make_dir_recursive_absolute(DIR)
 	http = HTTPRequest.new(); http.use_threads = true; http.download_chunk_size = 262144; add_child(http)

@@ -30,6 +30,11 @@ for g,name in (('walk','walk'),('trot','trot'),('run','gallop')):
         t=np.arange(N); ext=np.where(t<=k,lin,np.where(t<k+6,f1+(t-k)*(f1-f0)/k,np.where(t>N-6,f0-(N-t)*(f1-f0)/k,0))); ww=np.where(t<=k,1,np.where(t<k+5,1-(t-k)/5,np.where(t>N-5,1-(N-t)/5,0))); b[:,0]=b[:,0]*(1-ww)+ext*ww
         h=np.maximum(b[:,1],0); h=np.where(t<=k,0,h*np.minimum(1,np.minimum((t-k)/6,(N-t)/6))); b[:,1]=h
         roll=np.where(t<=k,np.clip((t-(k-6))/6,0,1),1); b[:,2]*=roll      # flat until it rolls over the toe
+        # one flowing line: the standing part stays as it is, the swing may give a little wherever the recording had a corner
+        D=np.eye(N)*-1+np.roll(np.eye(N),1,1)*3-np.roll(np.eye(N),2,1)*3+np.roll(np.eye(N),3,1)
+        for c,la in ((0,60),(1,60),(2,90),(3,90),(4,90)):
+            hold=(t<=k) if c<2 else (t<=k-9) if c==2 else np.zeros(N,bool); away=np.minimum(np.abs(t-k),np.minimum(t,N-t)); wt=np.where(hold,3e5,np.where((t>k)&(away<4),.12,1.0)); b[:,c]=np.linalg.solve(np.diag(wt)+la*D.T@D,wt*b[:,c])
+        b[:,1]=np.where(t<=k,0,np.maximum(b[:,1],0))
         o[part]=np.round(b,4).tolist(); o['duty'+part]=k/N; o['sweep'+part]=round(float(f0-f1),4); print(name,part,'duty',round(k/N,2),'fwd',round(f0,2),round(f1,2),'stride/H',round((f0-f1)/(k/N),2),'lift',h.max().round(3),'cannon',np.degrees([b[:,4].min(),b[:,4].max()]).round(),'past',np.degrees([b[:,3].min(),b[:,3].max()]).round(),'hoof',np.degrees([b[:,2].min(),b[:,2].max()]).round())
     B=up(np.array(G[g]['body'])); o['body']=np.round(B-B.mean(0),4).tolist(); out[name]=o
 json.dump(out,open(O,'w'))

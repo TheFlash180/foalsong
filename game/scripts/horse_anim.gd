@@ -92,7 +92,9 @@ static func rx(a: float) -> Basis: return Basis(Vector3.RIGHT, a)
 ## one leg's table: k 0..1 since it landed. -> forward, height, hoof, pastern, cannon
 func _step(g: int, fore: bool, k: float) -> PackedFloat32Array:
 	var s: Dictionary = T[SRC[g]]; var p := "F" if fore else "H"; var a: PackedFloat32Array = s[p]; var d0: float = s["duty" + p]; var d: float = G[g].duty
-	var u := k / d * d0 if k < d else d0 + (k - d) / (1.0 - d) * (1.0 - d0)
+	var u := k / d * d0
+	if k >= d:      # leaves and meets the ground as fast as the ground goes by
+		var z := (k - d) / (1.0 - d); var m := minf((1.0 - d) * d0 / d / (1.0 - d0), 2.8); u = d0 + (1.0 - d0) * (z * z * (3.0 - 2.0 * z) + m * z * (1.0 - z) * (1.0 - 2.0 * z))
 	var x := u * 64.0; var i := int(x) % 64; var f := x - floorf(x); var j := (i + 1) % 64; i *= 5; j *= 5
 	var o := PackedFloat32Array([0, 0, 0, 0, 0]); for q in 5: o[q] = lerpf(a[i + q], a[j + q], f)
 	var k2: float = G[g].sweep / s["sweep" + p]; o[0] = (o[0] - s["mid" + p]) * k2 + (.02 if fore else -.01) + (.05 if g == GALLOP and fore else 0.0)
@@ -123,6 +125,10 @@ func update(dt: float) -> void:
 	var gp_ := atan(slope.y) * .82; var gr := atan(slope.x) * .35
 	if air:
 		var u := jump; p += lerpf(.34, -.36, smoothstep(.02, .98, u)) * jump_k; y += .02
+	# leaving the ground and coming down: what would change at once is carried over and fades
+	var flip := air != was_air; was_air = air; fade *= exp(-dt * 11.0); give = Vector2.ZERO if fine and dt > .2 else give * exp(-dt * 11.0)
+	if flip: fade = 1.0; give.x = last_p - p; legs0 = legs1.duplicate()
+	p += give.x; last_p = p
 	p += rear * .92; y += rear * .30 * hgt * .5
 	body_y = lerpf(body_y, y * hgt, 1.0 - exp(-dt * 30.0)); body_p = p + gp_; body_r = lerpf(body_r, r + gr + lean, 1.0 - exp(-dt * 12.0))
 	# standing: weight shifts, one hind foot rests
@@ -132,6 +138,16 @@ func update(dt: float) -> void:
 	if fine: _tail(dt, a2)
 	_send()
 
+var was_air := false
+var fade := 0.0
+var give := Vector2.ZERO           # pitch and the bend of the back still to be made up
+var last_p := 0.0
+var last_tuck := 0.0
+var legs0 := []
+var legs1 := []
+var off := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
+var sag := 0.0
+var sag_to := 0.0
 var jump_k := 1.0                  # how much of an arc
 
 func _pose(dt: float, st: float, a2: float, was: float) -> void:
@@ -143,6 +159,8 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 	# the back rounds in the canter and gallop: the pelvis tucks as the hind legs come under
 	var tuck := ca * .10 * sin(a2 + .9) + ga * .19 * sin(a2 + .9) + crouch * .20 + flex * .05
 	if air: tuck += lerpf(-.16, .30, smoothstep(.1, .8, jump)) * jump_k
+	if fade == 1.0: give.y = last_tuck - tuck
+	tuck += give.y; last_tuck = tuck
 	_child(I.pelvis, Basis(Vector3.UP, -turn * .35 + sw * .035 * sin(a2 - .4)) * Basis(Vector3.BACK, sw * .045 * cos(a2 + .4) + tr * .02 * sin(a2) + hip * .09) * rx(-tuck))
 	_child(I.chest, Basis(Vector3.UP, turn * .35 - sw * .02 * sin(a2)) * rx(-tuck * -.12 + sin(breath) * .0015))
 	# --- neck: nods in the walk, rows in the canter
@@ -162,12 +180,10 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 	var tg: Array = []; var need := 0.0; var on := [0.0, 0.0, 0.0, 0.0]
 	for q in 4:
 		var fore := q < 2; var left := q % 2 == 0; var src: int = q if L > 0.0 else [1, 0, 3, 2][q]; var v := PackedFloat32Array([0, 0, 0, 0, 0]); var stands := st
-		var kk := 0.0
 		for g in range(1, 5):
 			if w[g] < .002: continue
 			var k := fposmod(ph - G[g].on[src], 1.0); var s := _step(g, fore, k); var x := w[g]; for e in 5: v[e] += s[e] * x * (amp if e == 0 else lerpf(.55, 1.0, amp) if e == 1 else lerpf(.7, 1.0, amp))
-			if x > .5: kk = k; stands += x * float(k < G[g].duty)
-			else: stands += x * float(k < G[g].duty)
+			stands += x * smoothstep(0.0, .05, k) * (1.0 - smoothstep(G[g].duty - .07, G[g].duty, k))
 		if collect > 0.0: v[1] *= 1.0 + collect * .5; v[4] *= 1.0 + collect * .2
 		if speed < -.02: v[0] = v[0]
 		var hj := J[I["hoof" + ("F" if fore else "H") + ("L" if left else "R")]]; var c := Vector3(hj.x, 0, hj.z)
@@ -178,7 +194,10 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 		c.x -= turn * .03 * (1.0 if fore else -1.0); c.y = slope.x * c.x - slope.y * c.z + hh
 		if air or rear > .01 or lie > .01:
 			var a := _air(fore, left, hj); var m: float = a[3]; c = c.lerp(a[0], m); ang = ang.lerp(a[1], m); stands *= 1.0 - m
-		on[q] = clampf(stands, 0, 1); tg.append([c, ang])
+		if fade == 1.0 and legs0.size() == 4: off[q] = [legs0[q][0] - c, legs0[q][1] - ang]
+		if fade > .01: c += off[q][0] * fade; ang += off[q][1] * fade
+		on[q] = clampf(stands, 0, 1) * (1.0 - fade); tg.append([c, ang])
+	legs1 = tg
 	# struck the ground?
 	if w[STAND] < .9 and not air:
 		for q in 4: var src2: int = q if L > 0.0 else [1, 0, 3, 2][q]; var k3 := fposmod(ph - G[maxi(gait, 1)].on[src2], 1.0); var k0 := fposmod(was - G[maxi(gait, 1)].on[src2], 1.0); if k3 < k0 - .5: struck.append(q)
@@ -192,12 +211,15 @@ func _pose(dt: float, st: float, a2: float, was: float) -> void:
 				if far > mx: var dx := Vector2(root.x - cp.x, root.z - cp.z).length(); var yy := sqrt(maxf(mx * mx - dx * dx, .01)); need = maxf(need, (root.y - cp.y - yy) * on[q])
 				continue
 			gb[ih] = hb; gp[ih] = hp; gb[ip] = pb; gp[ip] = pp; gb[ic] = cb; gp[ic] = cp; hooves[q] = c
-			if far > mx:      # too far even so: the hoof comes along
-				var pull := (root - cp).normalized() * (far - mx); for i in [ih, ip, ic]: gp[i] += pull
-				cp += pull; far = mx
+			if far > mx * .93:      # nearly straight, or too far: the leg gives softly and the hoof comes along
+				var m0 := mx * .93; var to := m0 + (mx - m0) * (1.0 - exp(-(far - m0) / (mx - m0))); var pull := (root - cp).normalized() * (far - to); for i in [ih, ip, ic]: gp[i] += pull
+				cp += pull; far = to; hooves[q] += pull
 			var d := (cp - root) / maxf(far, .001); var ca2 := clampf((l1 * l1 + far * far - l2 * l2) / (2.0 * l1 * far), -1.0, 1.0); var rest := J[ib] - J[ia]; var bend := Vector3(0, 0, 1.0 if fore else -1.0); bend = (bend - d * bend.dot(d)).normalized()
 			var kn := root + (d * ca2 + bend * sqrt(1.0 - ca2 * ca2)) * l1; gb[ia] = Basis(Quaternion(rest.normalized(), (kn - root).normalized())); gp[ia] = root; gb[ib] = Basis(Quaternion((J[ic] - J[ib]).normalized(), (cp - kn).normalized())); gp[ib] = kn
-		if pass_ == 0 and need > .0005 and not air: need = minf(need, .16 * hgt); for i in gp.size(): gp[i].y -= need
+		# the body sinks a little, and slowly: never from one picture to the next, or horse and rider jerk at every step
+		if pass_ == 0:
+			sag_to = lerpf(sag_to, minf(need, .16 * hgt) if not air else 0.0, 1.0 - exp(-dt * 7.0)); sag = lerpf(sag, sag_to, 1.0 - exp(-dt * 7.0))
+			for i in gp.size(): gp[i].y -= sag
 
 func gp_comp() -> float: return clampf(body_p, -.5, .5) * .18
 
@@ -238,7 +260,7 @@ func _tail(dt: float, a2: float) -> void:
 		# x: lifted out behind (a turn about -x), y: to the side
 		var want := Vector2(lift * [1.0, .35, -.02, -.12, -.10, -.05][i] + bobv * [.0, .05, .09, .12, .14, .16][i], wag * .4 + fl * [.10, .22, .30, .32, .3, .25][i]); var acc: Vector2 = (want - tail_a[i]) * [160.0, 120.0, 85.0, 62.0, 48.0, 38.0][i] - tail_v[i] * [17.0, 13.0, 9.5, 7.5, 6.5, 5.5][i]
 		tail_v[i] += acc * d; tail_a[i] += tail_v[i] * d; _child(I["tail%d" % (i + 1)], Basis(Vector3.BACK, tail_a[i].y) * rx(-tail_a[i].x))
-	var yn := gp[I.pelvis].y; bobv = lerpf(bobv, clampf((yn - last_y) / maxf(dt, .001), -3, 3), .25); last_y = yn
+	var yn := gp[I.pelvis].y; bobv = lerpf(bobv, clampf((yn - last_y) / maxf(dt, .004), -1.5, 1.5), 1.0 - exp(-dt * 16.0)); last_y = yn
 var bobv := 0.0
 
 func _send() -> void:

@@ -64,18 +64,25 @@ func sit(s: Steed) -> void:
 	mounted.emit()
 func get_on(s: Steed) -> void:
 	if mode != "foot": return
-	put_down(); led = null; steed = s; mode = "up"; t = 0.0; from = global_transform; s.busy = "held"; s.graze = 0.0; skip_ = s; who.anim.speed = 0.0; who.anim.play("hop", 1.0); Sound.play("leather", s.position + Vector3.UP, -6.0)
+	put_down(); led = null; steed = s; mode = "up"; t = 0.0; from = global_transform; s.busy = "held"; s.graze = 0.0; skip_ = s; who.anim.speed = 0.0; Sound.play("leather", s.position + Vector3.UP, -6.0)
 	var l := s.global_transform.affine_inverse() * position; side_ = -1.0 if l.x < 0.0 else 1.0; from = Transform3D(Basis(Vector3.UP, s.yaw + PI * .5 * side_), s.position + s.global_basis.x * side_ * .62 * s.size() + s.fwd() * .1); from.origin.y = w.level(from.origin.x, from.origin.z)
+const STEP := .30                  # walks up to the saddle
+const CLIMB := 1.15
+func beside(sd: float) -> Vector3: var o: Vector3 = steed.position + steed.global_basis.x.normalized() * sd * .66 * steed.size(); o.y = w.level(o.x, o.z); return o
 func _up(dt: float) -> void:
-	t += dt; var k := clampf(t / .75, 0, 1); var seat := steed.h.global_transform * steed.h.tack.seat(); var q0 := from.origin; var q1 := seat - Vector3(0, .82, 0); var e := smoothstep(.18, 1.0, k)
-	position = q0.lerp(q1, e) + Vector3(0, sin(e * PI) * .34, 0); yaw = lerp_angle(from.basis.get_euler().y, steed.yaw, smoothstep(.4, 1.0, k)); rotation.y = yaw; who.anim.speed = 0.0; who.anim.update(dt); steed.drive(dt, Vector2.ZERO)
-	if k >= 1.0: skip_ = null; sit(steed); Sound.play("saddle", steed.position + Vector3.UP, -3.0)
+	t += dt
+	if t < STEP:
+		var k := smoothstep(0.0, 1.0, t / STEP); var o := beside(side_); position = from.origin.lerp(o, k); yaw = lerp_angle(from.basis.get_euler().y, steed.yaw + side_ * PI * .5, k); rotation.y = yaw; who.anim.speed = from.origin.distance_to(o) / STEP; who.anim.update(dt); steed.drive(dt, Vector2.ZERO); return
+	if who.get_parent() != steed.h: who.anim.climb_side = side_; who.anim.climb = 0.0; steed.h.mount(who); Sound.play("leather", steed.position + Vector3.UP, -4.0)
+	var c := clampf((t - STEP) / CLIMB, 0.0, 1.0); who.anim.climb = c; position = beside(side_).lerp(steed.position, smoothstep(.15, .9, c)); yaw = steed.yaw; steed.drive(dt, Vector2.ZERO)
+	if c >= 1.0: skip_ = null; who.anim.climb = 1.0; sit(steed); Sound.play("saddle", steed.position + Vector3.UP, -3.0)
 func get_off() -> void:
 	if mode != "ride" or steed.air or steed.speed > 2.5: return
-	var s := steed; var seat := s.h.global_transform * s.h.tack.seat(); s.h.mount(null); who.get_parent().remove_child(who); add_child(who); who.transform = Transform3D.IDENTITY; who.scale = Vector3.ONE * 1.0; who.anim.seated = 0.0; who.anim.reset(); mode = "down"; t = 0.0; position = seat - Vector3(0, .82, 0); yaw = s.yaw; rotation.y = yaw; s.speed = 0.0; skip_ = s
-	var side := -1.0
-	for q in [-1.0, 1.0]: var p: Vector3 = s.position + s.global_basis.x * q * .85 * s.size(); if w.solids.vacant(p.x, p.z, .3) or w.solids.push(p, .3).z == 0.0: side = q; break
-	var o: Vector3 = s.position + s.global_basis.x * side * .85 * s.size(); o.y = w.level(o.x, o.z); from = Transform3D(Basis.IDENTITY, o); s.busy = "held"
+	var s := steed; mode = "down"; t = 0.0; s.speed = 0.0; skip_ = s; s.busy = "held"; side_ = -1.0
+	for q in [-1.0, 1.0]: var p := beside(q); if w.solids.vacant(p.x, p.z, .3) or w.solids.push(p, .3).z == 0.0: side_ = q; break
+	who.anim.climb_side = side_; Sound.play("leather", s.position + Vector3.UP, -6.0)
 func _down(dt: float) -> void:
-	t += dt; var k := clampf(t / .5, 0, 1); var a := steed.h.global_transform * steed.h.tack.seat() - Vector3(0, .82, 0); position = a.lerp(from.origin, smoothstep(0, 1, k)) + Vector3(0, sin(k * PI) * .12, 0); who.anim.speed = 0.0; who.anim.update(dt)
-	if k >= 1.0: var s := steed; mode = "foot"; skip_ = null; steed = null; s.busy = "wait"; position = from.origin; got_off.emit()
+	t += dt; var k := clampf(t / .95, 0, 1); who.anim.climb = minf(1.0 - k, .999); position = steed.position.lerp(beside(side_), smoothstep(.1, .85, k)); yaw = steed.yaw; steed.drive(minf(dt, .05), Vector2.ZERO)
+	if k >= 1.0:
+		var s := steed; position = beside(side_); s.h.mount(null); who.get_parent().remove_child(who); add_child(who); who.transform = Transform3D.IDENTITY; who.anim.climb = 1.0; who.anim.seated = 0.0; who.anim.reset(); who.anim.speed = 0.0
+		mode = "foot"; skip_ = null; steed = null; s.busy = "wait"; yaw = s.yaw + side_ * PI * .5; rotation.y = yaw; who.anim.update(0.0); got_off.emit()

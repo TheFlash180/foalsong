@@ -1,3 +1,13 @@
+**Foalsong 0.4.1**
+
+- **Riding is smooth:** horse and rider jerked up to 40 cm at every stride of a canter or gallop, and the camera shook with them. Both are gone. Jumps, landings and hoofs flow too.
+- **Foals look like foals:** new proportions, with a rounder body, a soft short face and slimmer legs. Dark-born greys have a dark mane.
+- **Getting on and off:** she puts a foot in the stirrup, rises and swings her leg over, instead of sliding through the horse.
+- **Fast screens:** on a screen of 100 Hz or more, pictures now come evenly when the computer can't fill every one.
+- **Manes** cover the top of the neck and no longer lift off like a plank.
+- **Updates:** closing the game in the middle of a download now finishes it in the background.
+- Also: a proper mounting step in the yard, and relaxed shoulders.
+
 **Foalsong 0.4.0**
 
 - **Important, saved stories:** versions 0.1 to 0.3 lost most of each horse (name, looks, training), most medals, and the rider's looks when a story was opened again. That is fixed. Horses already lost can be named again, Biscuit gets his own coat back, and there are 1500 coins to say sorry. Lost medals and training can't be brought back.

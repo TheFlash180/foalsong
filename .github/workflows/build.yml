@@ -70,6 +70,11 @@ jobs:
           "over an open game: it was open $was, closed $($h.HasExited), installer said $($i.ExitCode), all well $ok" | Tee-Object proof\update.txt -Append
           if (-not $ok) { $bad = 1 }
           Stop-Process $py.Id -Force -ErrorAction SilentlyContinue
+          # the copy that goes on fetching after the game is closed, against the real page: a version that isn't there, so it must try, give up and go
+          Get-Process Foalsong* -ErrorAction SilentlyContinue | Stop-Process -Force; $u = "$env:APPDATA\Godot\app_userdata\Foalsong\update"; Remove-Item $u -Recurse -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $u | Out-Null
+          [IO.File]::WriteAllText("$u\job", '{"version":"99.0.0","size":5000000,"sha256":"' + ('a' * 64) + '","notes":[]}')
+          $h = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--','--fetch' -PassThru; Start-Sleep 12; $alive = Test-Path "$u\alive"; $went = $h.WaitForExit(180000)
+          "fetching behind the scenes: at work $alive, gone again $went" | Tee-Object proof\update.txt -Append; if (-not ($alive -and $went)) { $bad = 1; $h.Kill() }
           Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Foalsong.exe")"
           if ($bad -or -not (Select-String -Path proof\proof.txt -Pattern 'RESULT ok' -Quiet)) { exit 1 }
       - uses: actions/upload-artifact@v4

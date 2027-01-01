@@ -23,7 +23,7 @@ var held_t := 0.0
 var here := ""
 
 func _ready() -> void:
-	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
+	if Game.has("fetch"): set_process(false); return      # no window and nobody here: only the rest of an update is being fetched
 	get_viewport().disable_3d = true      # nothing of the farm is drawn while it is being built (tests/shots.gd turns it on for each picture)
 	Game.main = self; Engine.time_scale = 1.0; get_tree().paused = false; Hurdle.all.clear()
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame

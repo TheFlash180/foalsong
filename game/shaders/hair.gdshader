@@ -17,7 +17,7 @@ varying float k; varying float id;
 void vertex() {
 	k = UV.y; id = CUSTOM1.x; float s = k * k * swing; float ph = id * 6.283 + VERTEX.y * 2.0;
 	vec3 w = blow * (.75 + .5 * sin(TIME * 5.0 + ph)) + vec3(sin(TIME * 2.1 + ph), 0.0, cos(TIME * 1.7 + ph)) * (.010 + g_wind * .05);
-	VERTEX += w * s * .22 + vec3(0.0, bounce * .10 * (.6 + .4 * sin(ph)), 0.0) * s;
+	VERTEX += w * s * .22 + vec3(0.0, bounce * .045 * (.6 + .4 * sin(ph)), 0.0) * s;
 }
 void fragment() {
 	float ly = UV.y / (len * mix(.86, 1.0, id)); vec4 h = texture(hair, vec2(UV.x, min(ly, 1.0))); if (solid > .5) h = vec4(.5 + .4 * sin((UV.x * 3.0 + UV.y * 2.0) * 25.0), .8, .5, 1.0);

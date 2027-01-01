@@ -111,6 +111,8 @@ func _on_foot(dt: float) -> void:
 		var c: Dictionary = clips[_act]; act_t += dt * act_speed; _mix(_act, act_t / c.time, smoothstep(0, 1, act_w), _act == "wave" and v > .3)
 		if not c.loop and act_t > c.time - .22: action = ""
 	_solve(Vector3(0, 0, 0))
+	# shoulders down and relaxed: the recordings carry them high
+	for s in ["_l", "_r"]: var sg := 1.0 if s == "_l" else -1.0; _bend("clavicle" + s, Basis(Vector3.BACK, sg * .17)); _bend("upperarm" + s, Basis(Vector3.BACK, -sg * .13))
 	if turn != 0.0: _bend("spine_02", Basis(Vector3.FORWARD, -turn * .10))
 	_look()
 
@@ -154,19 +156,40 @@ func _set_rot(n: String, b: Basis, w := 1.0) -> void:
 	if w < .999: t = Basis(Quaternion(G[i].orthonormalized()).slerp(Quaternion(t), w))
 	_bend(n, t * G[i].inverse())
 
+## getting on and off: 0 stands beside the horse, 1 sits. Foot in the iron, up, the other leg over its back, down into the saddle
+var climb := 1.0
+var climb_side := -1.0             # which side she gets on from, -1 its left
+var face := 0.0                    # how far she is turned from where the horse looks
+func _climbing() -> void:
+	var k := climb; var d := climb_side; var s0 := seat; var tall := p.J[Person.idx.pelvis].y; var near := stir_l if d < 0.0 else stir_r; var away := stir_r if d < 0.0 else stir_l; var out := d * (absf(near.x) + .30)
+	var a := smoothstep(.16, .50, k); var b := smoothstep(.50, .80, k); var c := smoothstep(.80, 1.0, k); var dip := sin(smoothstep(0.0, .22, k) * PI) * .07
+	var up := Vector3(d * .27, s0.y + .19, s0.z - .02); seat = Vector3(out, tall - .085 - dip, s0.z + .05).lerp(up, a).lerp(Vector3(0, s0.y + .12, s0.z + .02), b).lerp(s0, c)
+	face = d * PI * .5 * (1.0 - smoothstep(.42, .82, k)); fold = lerpf(0.0, .42, sin(smoothstep(.1, .85, k) * PI)); rise = 0.0
+	var ground := Vector3(out - d * .02, -.085, s0.z); var e := smoothstep(0.0, .17, k); var n := (ground + Vector3(0, 0, -.11)).lerp(near, e) + Vector3(0, sin(e * PI) * .16, 0)
+	# the other leg: pushes off, follows up, swings over behind the saddle
+	var w := [[.0, ground + Vector3(0, 0, .11)], [.20, ground + Vector3(0, 0, .11)], [.50, Vector3(d * .46, s0.y - .46, s0.z + .30)], [.64, Vector3(d * .12, s0.y + .14, s0.z + .66)], [.78, Vector3(-d * .46, s0.y - .12, s0.z + .42)], [1.0, away]]; var f: Vector3 = away
+	for i in w.size() - 1: if k >= w[i][0] and k < w[i + 1][0]: f = (w[i][1] as Vector3).lerp(w[i + 1][1], smoothstep(w[i][0], w[i + 1][0], k))
+	var h := 1.0 - smoothstep(.62, .95, k); var g1 := Vector3(d * .05, s0.y + .20, s0.z - .30); var g2 := Vector3(d * .06, s0.y + .17, s0.z + .16)
+	if d < 0.0: stir_l = n; stir_r = f; rein_l = rein_l.lerp(g1, h); rein_r = rein_r.lerp(g2, h)
+	else: stir_r = n; stir_l = f; rein_r = rein_r.lerp(g1, h); rein_l = rein_l.lerp(g2, h)
+
 func _in_saddle(dt: float) -> void:
+	face = 0.0
+	if climb < 1.0: _climbing()
 	# upright, relaxed, a straight line from ear to hip to heel; forward and up over fences and at a gallop
 	for q in B.size(): _q[q] = Quaternion.IDENTITY
 	_root = Vector3.ZERO; var up := rise * .10 + fold * .13; var hip := seat + Vector3(sway * .03, up + .085, fold * .05 - rise * .045); var pel: int = Person.idx.pelvis; _solve(hip - p.J[pel])
-	var lean := -.06 - fold * .72 - rise * .22 + tip * .75 - lunge * .3; _bend("pelvis", Basis(Vector3.RIGHT, lean * .55 + tip * .2) * Basis(Vector3.BACK, roll * .5)); _bend("spine_01", Basis(Vector3.RIGHT, lean * .25 - .05)); _bend("spine_02", Basis(Vector3.BACK, -roll * .35) * Basis(Vector3.RIGHT, lean * .15 + .03)); _bend("spine_03", Basis(Vector3.RIGHT, lean * .05 + fold * .10)); _bend("neck_01", Basis(Vector3.RIGHT, -lean * .5 + .05)); _bend("head", Basis(Vector3.RIGHT, -lean * .42 - .04) * Basis(Vector3.BACK, -roll * .2)); _look()
+	var fc := Basis(Vector3.UP, face)
+	if face != 0.0: _bend("pelvis", fc)
+	var lean := -.06 - fold * .72 - rise * .22 + tip * .75 - lunge * .3; _bend("pelvis", fc * (Basis(Vector3.RIGHT, lean * .55 + tip * .2) * Basis(Vector3.BACK, roll * .5)) * fc.inverse()); _bend("spine_01", Basis(fc * Vector3.RIGHT, lean * .25 - .05)); _bend("spine_02", Basis(Vector3.BACK, -roll * .35) * Basis(Vector3.RIGHT, lean * .15 + .03)); _bend("spine_03", Basis(Vector3.RIGHT, lean * .05 + fold * .10)); _bend("neck_01", Basis(Vector3.RIGHT, -lean * .5 + .05)); _bend("head", Basis(Vector3.RIGHT, -lean * .42 - .04) * Basis(Vector3.BACK, -roll * .2)); _look()
 	for s in ["_l", "_r"]:
 		var sg := -1.0 if s == "_l" else 1.0; var st := stir_l if s == "_l" else stir_r; var ank := st + Vector3(0, .105, .075)
-		reach("thigh" + s, "calf" + s, "foot" + s, ank, Vector3(sg * .42, .35, -1.0)); _set_rot("foot" + s, Basis(Vector3.UP, -sg * .22) * Basis(Vector3.RIGHT, .16))
+		reach("thigh" + s, "calf" + s, "foot" + s, ank, fc * Vector3(sg * .42, .35, -1.0)); _set_rot("foot" + s, fc * Basis(Vector3.UP, -sg * .22) * Basis(Vector3.RIGHT, .16))
 		var hand := rein_l if s == "_l" else rein_r
 		if cheer > 0.0 and s == "_r": hand = hand.lerp(X[Person.idx.upperarm_r] + Vector3(.16 + .05 * sin(_t * 9.0), .46, -.10), cheer)
 		if pat > 0.0 and s == "_r": hand = hand.lerp(seat + Vector3(.17, .10 + .03 * sin(_t * 11.0), -.62), pat)
 		if one_hand > 0.0 and s == "_r": hand = hand.lerp(seat + Vector3(.24, .22, -.05), one_hand)
-		reach("upperarm" + s, "lowerarm" + s, "hand" + s, hand, Vector3(sg * .28, -1.0, .55)); var f := (X[Person.idx["hand" + s]] - X[Person.idx["lowerarm" + s]]).normalized()
+		reach("upperarm" + s, "lowerarm" + s, "hand" + s, hand, fc * Vector3(sg * .28, -1.0, .55)); var f := (X[Person.idx["hand" + s]] - X[Person.idx["lowerarm" + s]]).normalized()
 		_hand(s, f, Vector3(-sg * .9, -.25, 0) if not (cheer > .5 and s == "_r") else Vector3(-1, 0, -.4)); _curl(s, 1.0)
 
 ## the hand along f, its palm toward m

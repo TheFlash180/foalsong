@@ -80,7 +80,18 @@ var easy := 0.0
 var away := false              # another window has the keyboard
 
 ## the limit from the options; and while the game waits behind another window it leaves the computer alone
-func _limit() -> void: Engine.max_fps = Game.set_.fps if not away else mini(30, Game.set_.fps) if Game.set_.fps > 0 else 30
+func _limit() -> void: Engine.max_fps = (Game.set_.fps if Game.set_.fps > 0 else roundi(screen_hz / parts) if parts > 1 else 0) if not away else mini(30, Game.set_.fps) if Game.set_.fps > 0 else 30
+
+## A fast screen (100 pictures a second or more) that the computer can't quite fill shows some pictures once and some twice, and that looks like stuttering.
+## Then it is better to show every picture exactly twice: even, if not as many
+var parts := 1
+var screen_hz := 60.0
+var pace_t := 0.0
+func even(work: float, dt: float) -> void:
+	var one := 1000.0 / screen_hz; var want := 1 if screen_hz < 85.0 else clampi(ceili(work * 1.12 / one), 1, maxi(1, floori(screen_hz / 48.0)))
+	if want < parts and work * 1.35 > one * want: want = parts      # not back and forth
+	pace_t = pace_t + dt if want != parts else 0.0
+	if pace_t > (1.0 if want > parts else 12.0): parts = want; pace_t = 0.0; _limit()
 
 func _notification(what: int) -> void:
 	if Game.testing or DisplayServer.get_name() == "headless": return
@@ -108,12 +119,17 @@ func _learn() -> void: wait = 3.0; slow = 0.0; fast = 0.0; easy = 0.0; Game.set_
 
 func _process(dt: float) -> void:
 	var r := get_viewport().get_viewport_rid(); gpu = lerpf(gpu, RenderingServer.viewport_get_measured_render_time_gpu(r), .1); cpu = lerpf(cpu, RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.get_frame_setup_time_cpu(), .1)
-	if Game.set_.quality >= 0 or Game.testing or get_tree().paused or away: return
+	if Game.testing or get_tree().paused or away: return
+	hz_in -= dt
+	if hz_in < 0.0: hz_in = 3.0; var f := DisplayServer.screen_get_refresh_rate(); screen_hz = f if f > 20.0 else 60.0      # asking the system is slow
+	if Game.set_.fps <= 0 and Game.set_.vsync: even(maxf(gpu, cpu + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0), dt)
+	elif parts > 1: parts = 1; _limit()
+	if Game.set_.quality >= 0: return
 	wait -= dt
 	if wait > 0.0: return
 	# one frame of the screen (or of the limit in the options), less a little headroom. A fast screen need not be filled: 75 pictures a second will do
-	hz_in -= dt
-	if hz_in < 0.0: hz_in = 3.0; hz = DisplayServer.screen_get_refresh_rate(); hz = clampf(hz if hz > 20.0 else 60.0, 40.0, 75.0); if Game.set_.fps > 0: hz = clampf(Game.set_.fps, 30.0, hz)   # asking the system is slow
+	hz = clampf(screen_hz, 40.0, 75.0)
+	if Game.set_.fps > 0: hz = clampf(Game.set_.fps, 30.0, hz)
 	judge(1000.0 / hz, dt)
 
 func judge(room: float, dt: float) -> void:
@@ -125,5 +141,6 @@ func judge(room: float, dt: float) -> void:
 		elif auto_scale > .7 and not busy: auto_scale -= .08; _scale()
 		else: slow = 0.0; wait = 20.0; return      # nothing left to give
 		_learn()
+	elif main and main.pl and absf(main.pl.pace()) > .5: return      # better pictures can wait until she stands still: changing them is a hitch
 	elif fast > 25.0 and auto_scale < 1.0: auto_scale = minf(1.0, auto_scale + .1); _scale(); _learn(); wait = 12.0
 	elif easy > 40.0 and auto_scale >= 1.0 and level < mini(top, 2): level += 1; apply(); _learn(); wait = 12.0      # better than it looked. If it proves too much it goes back, and stays there

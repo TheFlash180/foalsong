@@ -77,9 +77,10 @@ func paint() -> void:
 	set_.call("dapple", x.get("dapple", 0.0) * (1.0 - young)); set_.call("young", young); set_.call("patch_kind", int(look.patch)); set_.call("patch_k", look.patch_k); var sd := float(look.seed); set_.call("seed", Vector3(fmod(sd * .37, 3.0), fmod(sd * .61, 3.0), fmod(sd * .83, 3.0)))
 	var so: Array = look.socks.map(func(k): return Coats.SOCKS[k]); if int(look.patch) == 1: so = so.map(func(v): return maxf(v, .5))
 	set_.call("socks", Vector4(so[0], so[1], so[2], so[3])); var f: Array = Coats.FACES[look.face]; set_.call("face", Vector4(f[0], f[1], f[2], f[3]))
-	var dye: String = look.dye
+	var dye: String = look.dye; var h0 := Color(c[4]); var h1 := Color(c[5])
+	if look.coat in ["grey", "steel", "fleabitten"]: h0 = h0.lerp(Color("1d1512"), young); h1 = h1.lerp(Color("3b2a22"), young)      # the mane is dark too, until it greys
 	for m: ShaderMaterial in [mane, tailm, knots]:
-		m.set_shader_parameter("hair", tex("hair.png")); m.set_shader_parameter("root", Color(c[4]) if dye == "" else Color(dye).darkened(.3)); m.set_shader_parameter("tip", Color(c[5]) if dye == "" else Color(dye)); m.set_shader_parameter("streak", Color(c[5]).lightened(.12) if dye == "" else Color(dye).lightened(.3)); m.set_shader_parameter("glitter", x.get("glitter", 0.0))
+		m.set_shader_parameter("hair", tex("hair.png")); m.set_shader_parameter("root", h0 if dye == "" else Color(dye).darkened(.3)); m.set_shader_parameter("tip", h1 if dye == "" else Color(dye)); m.set_shader_parameter("streak", h1.lightened(.12) if dye == "" else Color(dye).lightened(.3)); m.set_shader_parameter("glitter", x.get("glitter", 0.0))
 	knots.set_shader_parameter("solid", 1.0); knots.set_shader_parameter("swing", 0.0)
 	eye.set_shader_parameter("tex", tex("eye.png")); eye.set_shader_parameter("iris", Color(Coats.EYES[look.eye])); eye.set_shader_parameter("lid", cs[3].darkened(.2))
 	hair_style()

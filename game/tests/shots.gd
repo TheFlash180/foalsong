@@ -27,7 +27,10 @@ func _ready() -> void:
 			"gran": pl.put(P.at(-24.6, -21.2), PI * .5); m.cam.snap(); await w(.6); m.talk.say("Gran", ["There you are, Unicorn! Up with the larks. That's how the farm got its name."], L.folk.gran); await w(.1); await pic(s)
 			"barn": var st: Dictionary = h.get_meta("stall"); pl.put(P.at(st.front.x, st.front.z), atan2(-(st.at.x - st.front.x), -(st.at.z - st.front.z))); m.cam.snap(); await w(1.0); await pic(s)
 			"groom": var st: Dictionary = h.get_meta("stall"); pl.put(P.at(st.front.x, st.front.z), 0.0); q.clean = 30.0; Game.testing = false; L.groom(h); await w(1.2); await pic(s); Game.testing = true; await w(2.0)
-			"mount": h.put(P.at(-2, 20), PI * .2); pl.put(P.at(-2.8, 20.4), 0); m.cam.snap(); L.ride(h); await w(.45); await pic(s); await w(1.0)
+			"mount", "mount2", "mount3", "mount4", "mount5", "mount6":
+				if pl.mode == "ride": pl.get_off(); await w(1.3)
+				h.put(P.at(-2, 20), PI * .2); pl.put(P.at(-3.2, 20.6), 0); L.ride(h); var k := [.05, .18, .42, .62, .78, .97][["mount", "mount2", "mount3", "mount4", "mount5", "mount6"].find(s)] as float; while pl.mode == "up" and (pl.t < .3 or pl.who.anim.climb < k): await get_tree().process_frame
+				m.cam.yaw = PI * .2 - 1.9; m.cam.pitch = -.08; m.cam.zoom = .62; m.cam.dist = 2.8; m.cam.idle = 0.0; pl.set_process(false); await w(.25); await pic(s); pl.set_process(true); m.cam.zoom = 1.0; await w(1.6)
 			"ride", "gallop", "canter": L.tack_up(h); h.put(P.at(-60, 150), -PI * .5 - .5); pl.sit(h); m.cam.snap(); m.ctl.fake = {"move": Vector2(0, -1), "go": 1.0 if s == "gallop" else .4 if s == "canter" else 0.0}; await w(3.4); await pic(s); m.ctl.fake = {}
 			"foals": pl.put(P.at(280, 331), 0); m.here = "stud"; L.make_foals(); m.menu.remember.foal = int(Game.opt("foal", "2")); m.menu.open("foals"); await w(1.4); await pic(s); m.menu.close()
 			"you", "tack", "classes", "class", "map", "shop", "book", "name", "pause", "options", "feed", "house":

@@ -318,7 +318,7 @@ func _make_jump() -> void:
 	for q in n: var c: Array = COURSE[q]; var hh := h * (.88 + .12 * minf(1.0, q / 5.0)); jump(c[3], C + Vector2(c[0], c[1]), c[2], hh, hh * .8 if c[3] == "oxer" else hh * 1.1 if c[3] == "triple" else 0.0)
 	ready_at = [C + Vector2(-41, 23), -PI * .5]; var last: Array = COURSE[n - 1]; var dir := Vector2(-1, 0) if last[2] > 0 else Vector2(1, 0) if last[2] < 0 else Vector2(0, 1); gate(C + Vector2(last[0], last[1]) + dir * 12.0, dir, 5.0)
 func _make_high() -> void:
-	var h0: float = [.75, 1.0, 1.2, 1.4, 1.58][level]; score = 0.0; hour_ = 18.1; ready_at = [C + Vector2(-40, 12), -PI * .5]; steps.append({"t": "wall", "at": C + Vector2(8, 12), "n": 0, "h": h0}); _wall()
+	var h0: float = [.75, 1.0, 1.2, 1.4, 1.58][level]; score = 0.0; hour_ = 19.75; ready_at = [C + Vector2(-40, 12), -PI * .5]; steps.append({"t": "wall", "at": C + Vector2(8, 12), "n": 0, "h": h0}); _wall()
 var wall_: Hurdle
 func _wall() -> void:
 	var st: Dictionary = steps[0]; if wall_: wall_.queue_free()

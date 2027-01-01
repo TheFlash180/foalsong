@@ -279,7 +279,7 @@ func showground() -> void:
 	bunting(m, at(330, -62, 4.2), at(322, -70, 4.2), GAY); var a := at(328, -40); for s in [-4.0, 4.0]: m.box(a + Vector3(s, 2.4, 0), Vector3(.35, 5.0, .35), Make.PAINT, TEAL); w.solids.ring(a.x + s, a.z, .25)
 	m.box(a + Vector3(0, 4.7, 0), Vector3(9.4, 1.1, .2), Make.BOARD, ROSE); words("Thistlewick Showground", a + Vector3(0, 4.7, 0), 0.0, .82, Color(1, .96, .86), true); bunting(m, a + Vector3(-4, 4.1, .15), a + Vector3(4, 4.1, .15), GAY)
 	for i in 6: trailer(m, at(296 + i * 5.0, -30.0), .15 * (i % 3 - 1), GAY[i % 5]); if i % 2 == 0: bales(m, at(344 + i * 6.0, -72), .3 * i, 2, 1, 2)
-	for x in [392.0, 420.0, 448.0]: lamp(at(x, -200, 9.0), 40.0, 3.0, Color(1, .93, .82)); m.pole(at(x, -223), at(x, -223, 11), .12, .08, Make.METAL, Color(.6, .62, .64)); m.box(at(x, -222.6, 11), Vector3(2.2, .8, .3), Make.LAMP, Color(1.0, .97, .90)); lamp(at(x, -160, 9.0), 40.0, 3.0, Color(1, .93, .82))
+	for x in [392.0, 420.0, 448.0]: lamp(at(x, -200, 9.0), 40.0, 4.2, Color(1, .93, .82)); m.pole(at(x, -223), at(x, -223, 11), .12, .08, Make.METAL, Color(.6, .62, .64)); m.box(at(x, -222.6, 11), Vector3(2.2, .8, .3), Make.LAMP, Color(1.0, .97, .90)); lamp(at(x, -160, 9.0), 40.0, 4.2, Color(1, .93, .82))
 	mounting(m, at(331, -136)); boards(m); for q in [[352, -80], [330, -92], [346, -94]]: prop("wooden_picnic_table", at(q[0], q[1]), q[0], 1.0, 1.0)
 	for i in 12: var x := 376.0 + i * 8.0; flowers_in(at(x, -146.2), 3.0, .5, 20, 0, 60 + i, .7)
 	spots.append(["show", at(336, -84), 5.0])

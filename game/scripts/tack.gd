@@ -2,7 +2,7 @@ class_name Tack
 extends RefCounted
 ## What a horse wears: saddle and cloth, bridle or halter, leg wraps, and the parts that hang and swing: stirrups and reins.
 
-const LEATHER := {"black": "17120f", "havana": "3a1f12", "chestnut": "6b3416", "tan": "9a5b2c", "oxblood": "4a1414", "white": "e8e0d4"}
+const LEATHER := {"black": "17120f", "havana": "3a1f12", "chestnut": "6b3416", "tan": "9a5b2c", "oxblood": "4a1414", "white": "e8e0d4", "gold": "c8912e"}
 var h: Horse
 var on := {}
 var mats := {}
@@ -19,7 +19,7 @@ var bit := [Vector3.ZERO, Vector3.ZERO]
 var hang := [Vector3.ZERO, Vector3.ZERO]
 static var _iron: ArrayMesh
 
-static func fresh() -> Dictionary: return {"saddle": "english", "head": "bridle", "leather": "havana", "pad": "2f4a8c", "trim": "f4efe2", "wrap": "", "halter": "c23a5a", "glitter": false}
+static func fresh() -> Dictionary: return {"saddle": "english", "head": "bridle", "leather": "havana", "pad": "2f4a8c", "trim": "f4efe2", "wrap": "", "halter": "d8627e", "glitter": false}
 static func bare() -> Dictionary: var f := fresh(); f.saddle = "none"; f.head = "none"; return f
 
 func _init(x: Horse) -> void: h = x

@@ -4,6 +4,7 @@ const COLOURS := [["Rose", "d8627e"], ["Raspberry", "a8294a"], ["Red", "b8302a"]
 const HAIR := [["Dark brown", "3a2114"], ["Chestnut", "5a3018"], ["Light brown", "7a4e2c"], ["Honey", "a87840"], ["Blonde", "d8b070"], ["Platinum", "eadcb8"], ["Copper", "a44a1e"], ["Black", "15100e"], ["Auburn", "6e2418"], ["Silver", "b8b6b4"], ["Rose", "e08aa0"], ["Lavender", "a890d8"], ["Sea green", "5ab0a0"], ["Blue", "4870c8"], ["Violet", "7a48b0"], ["Pink", "f070b0"]]
 const LIPS := [["Berry", "a83a3f"], ["Rose", "c85a6a"], ["Coral", "d86a50"], ["Plum", "6e2440"], ["Nude", "b07a68"], ["Red", "c01828"]]
 const GIRLS := ["Unicorn", "Poppy", "Wren", "Juniper", "Hazel", "Clover", "Maeve", "Ivy", "Rosalind", "Tansy"]
+const DOGS := ["Pip", "Bracken", "Moss", "Skye", "Bess", "Fern", "Scout", "Nell", "Tuppence", "Jet"]
 const HORSES := ["Marigold", "Thistledown", "Pepper", "Nutmeg", "Starling", "Hopscotch", "Bluebell", "Rumour", "Tambourine", "Saffron", "Cinder", "Willow", "Skylark", "Truffle", "Comet", "Pumpkin", "Harebell", "Sonnet", "Maple", "Dandelion"]
 ## what: [page of the catalogue, name, price, what it is]
 const PRICE := {

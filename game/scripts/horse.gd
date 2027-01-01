@@ -26,7 +26,7 @@ static func tex(n: String) -> Texture2D:
 	if not _tex.has(n): _tex[n] = load("res://assets/horse/" + n)
 	return _tex[n]
 
-static func fresh() -> Dictionary: return {"breed": "larkmead", "coat": "bay", "patch": 0, "patch_k": .5, "face": "Star", "socks": ["none", "none", "none", "none"], "mane": 0, "mane_len": .85, "tail_len": 1.0, "eye": "brown", "seed": 1, "age": 1.0, "build": 0.0, "height": 1.0, "dye": "", "horn": false}
+static func fresh() -> Dictionary: return {"breed": "larkmead", "coat": "bay", "patch": 0, "patch_k": .5, "face": "Star", "socks": ["none", "none", "none", "none"], "mane": 0, "mane_len": .85, "tail_len": 1.0, "eye": "brown", "seed": 1, "age": 1.0, "build": 0.0, "height": 1.0, "dye": "", "horn": false, "cross": ""}
 
 ## a horse nobody planned
 static func random(r: RandomNumberGenerator, breed := "") -> Dictionary:
@@ -39,7 +39,7 @@ static func random(r: RandomNumberGenerator, breed := "") -> Dictionary:
 	l.build = r.randf_range(-.6, .6); l.height = r.randf_range(.97, 1.03); l.horn = b == "unicorn"; return l
 
 func setup(l: Dictionary) -> void:
-	look = l; HorseMesh.lock.lock(); HorseMesh.load_all(); HorseMesh.lock.unlock(); var b: Dictionary = Coats.BREEDS[l.breed]; var age: float = l.age; var mix := {}
+	look = l; HorseMesh.lock.lock(); HorseMesh.load_all(); HorseMesh.lock.unlock(); var b: Dictionary = Coats.kind(l); var age: float = l.age; var mix := {}
 	var grown: Dictionary = b.mix.duplicate(); var bd: float = l.build; if bd > 0.0: grown["draft"] = grown.get("draft", 0.0) + bd * .18
 	elif bd < 0.0: grown["race"] = grown.get("race", 0.0) - bd * .22
 	grown = HorseMesh.shares(grown); var a := smoothstep(0.0, 1.0, age)
@@ -128,4 +128,5 @@ func update(dt: float, acc := Vector2.ZERO) -> void:
 		a.stir_l = inv * (tack.foot[0] + bt * Vector3(0, .018, 0)); a.stir_r = inv * (tack.foot[1] + bt * Vector3(0, .018, 0))
 		var nb := anim.at("neck1", Vector3(0, back_y(J[HorseMesh.idx.neck1].z) + .10, J[HorseMesh.idx.neck1].z)); var q := (inv * w).lerp(inv * nb, .52 + a.fold * .30) + Vector3(0, .13 - a.fold * .06, 0); a.rein_l = q + Vector3(-.075, 0, 0); a.rein_r = q + Vector3(.075, 0, 0); a.fine = anim.fine; a.update(dt)
 		tack.hands = [rider.transform * (a.at("hand_l").origin + (a.at("middle_01_l").origin - a.at("hand_l").origin) * .8), rider.transform * (a.at("hand_r").origin + (a.at("middle_01_r").origin - a.at("hand_r").origin) * .8)]
+		if a.cheer > 0.0 or a.pat > 0.0: tack.hands[1] = tack.hands[1].lerp(tack.hands[0] + rider.transform.basis.x * .02, clampf(maxf(a.cheer, a.pat) * 2.0, 0, 1))      # one hand is busy: the other takes both reins
 	tack.update(dt, acc)

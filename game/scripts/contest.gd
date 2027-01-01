@@ -106,6 +106,7 @@ func leave(at_once := false) -> void:
 func _process(dt: float) -> void:
 	if phase == "build" or main.menu.is_open() or get_tree().paused: return
 	_beacon(dt)
+	if phase == "honour": _honour(dt); return
 	if bot and phase == "run": drive_bot(dt)
 	if phase == "ready":
 		var c0 := ceili(count); count -= dt; var c1 := ceili(count); if c1 != c0 and c1 in [1, 2, 3]: Sound.play("count", Vector3.INF, -6.0)
@@ -148,13 +149,31 @@ func finish(gone := false) -> void:
 	if medal > 0:
 		Sound.sting("win"); main.life.crowd_cheer(K.at, 1.6); Sound.play("cheer", Vector3.INF, 0.0); Fx.burst("confetti", s.position + Vector3(0, 3.5, 0)); pl.who.anim.cheer = 1.0; won = int(PRIZE[level] * [0, .45, .7, 1.0][medal]); if old >= medal: won = int(won * .35)
 		if not practice: Game.earn(won)
-	else: Sound.play("clap", Vector3.INF, -3.0); won = 5; Game.earn(5)
+	if medal > 0: Pin.give(s, medal)
+	if medal <= 0: Sound.play("clap", Vector3.INF, -3.0); won = 5; Game.earn(5)
 	var bk := "%s%d" % [kind, level]; var v: float = time if K.sort in ["time", "rank"] else score if K.sort == "score" else faults * 1000.0 + time; var b: float = Game.S.best.get(bk, -1.0); if not gone and (b < 0.0 or (v < b if K.sort != "score" else v > b)): Game.S.best[bk] = snappedf(v, .01); best_new = b >= 0.0
 	if medal > old: var a: Array = Game.S.medals.get(kind, [0, 0, 0, 0, 0]).duplicate(); a[level] = medal; Game.S.medals[kind] = a; Game.changed.emit("medals")
 	s.D.wins += 1 if medal == 3 else 0; main.life.fond(s, [.5, 1.5, 2.0, 3.0][medal]); for k in {"jump": ["jump", "agility"], "cross": ["jump", "stamina"], "race": ["speed", "stamina"], "chase": ["speed", "jump"], "barrels": ["agility", "speed"], "poles": ["agility"], "flags": ["agility", "manners"], "dressage": ["manners", "agility"], "reining": ["manners", "agility"], "trail": ["manners"], "rings": ["manners"], "archery": ["manners"], "high": ["jump"], "endurance": ["stamina"], "hand": ["manners"]}[kind]: main.life.train(s, k, 2.6 + medal * .8)
 	s.D.fit = maxf(10.0, s.D.fit - 9.0); s.D.clean = maxf(0.0, s.D.clean - 7.0); Game.S.hour = minf(22.5, Game.S.hour + 1.0); Game.dirty = true; Game.save_game(); prize = won; main.tale.step("class", {"kind": kind, "level": level, "medal": medal, "own": s.D.id})
 	await get_tree().create_timer(2.6 if not Game.testing else .05).timeout; pl.who.anim.cheer = 0.0; if is_inside_tree() and main.contest == self: main.menu.open("result")
 var prize := 0
+## once round for everybody who came, with nothing left to do but wave
+var hon := 0.0
+func honour() -> void:
+	main.life.moving = true; await main.hud.fade(1.0, .5).finished; main.life.moving = false; for q in rivals: q.s.visible = false
+	for n in get_children(): if n is Hurdle: n.queue_free()
+	if ribbon: ribbon.visible = false
+	s.ghost = true; s.spent = false; s.breath = 100.0; s.top_k = 1.0; var p := hon_at(0.0); var q := hon_at(.02); s.put(w.places.at(p.x, p.y), look(p, q)); pl.position = s.position; pl.who.anim.cheer = 1.0; pl.set_process(false); hon = .001; main.cam.held = _hon_view; Sound.sting("win"); main.hud.fade(0.0, .6); phase = "honour"; main.hud.title("Lap of honour", "%s and %s" % [Game.S.name, s.D.name], 3.0); main.hud.say_hint("{jump} enough", 5.0)
+func hon_at(k: float) -> Vector2:
+	if K.at == "race": return oval(start_d + k * 210.0 + 40.0, 0.0)
+	var a := PI - k * TAU; return C + Vector2(cos(a) * 33.0, sin(a) * 19.0)
+func _hon_view(c: Camera3D, _dt: float) -> void: var f := s.fwd(); var r := f.cross(Vector3.UP); var mid := Vector3(-380, 0, 400) if K.at == "race" else Vector3(C.x, 0, C.y); r *= signf((mid - s.position).dot(r) + .001); var k := clampf(time_h / 13.0, 0, 1); var a := (f * lerpf(1.0, -.15, k) + r * lerpf(.55, 1.0, k)).normalized(); c.fov = 40; c.look_at_from_position(s.position + a * lerpf(6.0, 7.5, k) + Vector3(0, lerpf(1.1, 1.9, k), 0), s.position + Vector3(0, 1.45 * s.size(), 0))
+var time_h := 0.0
+func _honour(dt: float) -> void:
+	time_h += dt; var was_k := fmod(time_h, 1.9); if was_k < dt: Fx.burst("confetti", s.position + Vector3(randf_range(-2, 2), 4.0, randf_range(-2, 2))); main.life.crowd_cheer(K.at, 1.4); if time_h < 9.0: Sound.play("cheer", Vector3.INF, -5.0)
+	var a := Vector2(s.position.x, s.position.z); if K.at == "race": hon += dt * s.speed / 210.0
+	else: var v := (a - C) / Vector2(33.0, 19.0); hon = fposmod(PI - atan2(v.y, v.x), TAU) / TAU
+	s.drive(dt, (hon_at(hon + (.045 if K.at == "race" else .07)) - a).normalized(), .22); pl.position = s.position; if time_h > 13.0 or time_h > .8 and ctl.hit("jump"): phase = "done"; pl.set_process(true); s.ghost = false; pl.who.anim.cheer = 0.0; main.cam.held = Callable(); main.life.moving = true; await main.hud.fade(1.0, .6).finished; main.life.moving = false; leave(); main.hud.fade(0.0, .8); main.tale.after()
 func _judge() -> void:
 	match K.sort:
 		"low":

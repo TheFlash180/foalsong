@@ -4,7 +4,7 @@ extends Node
 signal changed(what: String)            # coins, medals, own, horse, look
 const SAVE := "user://story.json"       # the first of three stories; the others are story2 and story3
 const CFG := "user://options.cfg"
-const FRESH := {"v": 1, "name": "", "rider": {}, "horses": [], "on": -1, "day": 1, "hour": 7.0, "coins": 60, "medals": {}, "best": {}, "own": [], "stock": {"hay": 6, "oats": 3, "carrot": 3, "apple": 2, "mash": 0, "herbs": 0}, "farm": [], "story": 0, "met": [], "seen": [], "found": [], "jobs": {}, "at": [], "played": 0.0, "rode": 0.0, "jumped": 0, "unicorn": false, "tips": [], "photos": 0}
+const FRESH := {"v": 1, "name": "", "rider": {}, "horses": [], "on": -1, "day": 1, "hour": 7.0, "coins": 60, "medals": {}, "best": {}, "own": [], "stock": {"hay": 6, "oats": 3, "carrot": 3, "apple": 2, "mash": 0, "herbs": 0}, "farm": [], "story": 0, "met": [], "seen": [], "found": [], "jobs": {}, "at": [], "played": 0.0, "rode": 0.0, "jumped": 0, "unicorn": false, "tips": [], "photos": 0, "shoes": [], "dog": {"name": "", "coat": "Black and white", "collar": "d8627e", "along": true, "bond": 0.0, "did": 0}}
 const PONY := {"id": 0, "name": "", "look": {}, "bond": 10.0, "food": 80.0, "water": 80.0, "clean": 80.0, "bed": 90.0, "joy": 60.0, "fit": 80.0, "grow": 1.0, "skill": {"speed": 0.0, "stamina": 0.0, "jump": 0.0, "agility": 0.0, "manners": 0.0}, "did": {}, "gear": {}, "wins": 0, "days": 0}
 
 var opts := {}                          # from the command line
@@ -102,9 +102,20 @@ static func whole(d: Variant, like: Variant) -> Variant:
 static func tidy(d: Variant) -> Variant:
 	if d is float and d == floorf(d) and absf(d) < 1e9: return int(d)
 	if d is Array: return d.map(func(a): return tidy(a))
-	if d is Dictionary: var o := {}; for k in d: o[k] = tidy(d[k])
-	if d is Dictionary: var o2 := {}; for k in d: o2[k] = tidy(d[k]); return o2
+	if d is Dictionary:
+		var o := {}
+		for k in d: o[k] = tidy(d[k])
+		return o
 	return d
+
+## versions 0.1 to 0.3 read a story back with most of each horse missing. Such a horse has no number: Biscuit becomes Biscuit again, and she names the others once more
+static func mend(hs: Array, s: Dictionary) -> void:
+	for i in hs.size():
+		var q: Dictionary = hs[i]; if q.id > 0: continue
+		q.id = hs.reduce(func(a, o): return maxi(a, o.id), 0) + 1
+		if i == 0: q.name = "Biscuit"; q.look = Tale.biscuit(); q.bond = maxf(q.bond, 55.0); q.gear = {"pad": "b8505f", "trim": "f6ead6", "leather": "chestnut"}
+		else: var r := RandomNumberGenerator.new(); r.seed = i * 31; q.look = Horse.random(r).merged({"tack": Tack.bare()}); q.name = Words.HORSES[i]; q.bond = maxf(q.bond, 40.0); s.jobs.lost = s.jobs.get("lost", []) + [q.id]
+		for k in q.skill: q.skill[k] = maxf(q.skill[k], 15.0)
 
 ## the file, or the copies next to it
 func _read(i: int, mine := false) -> Dictionary:
@@ -115,9 +126,9 @@ func _read(i: int, mine := false) -> Dictionary:
 		if d is Dictionary and d.get("v") is float and d.v == 1.0:
 			var s: Dictionary = whole(d, FRESH); s.rider = whole(s.rider, Person.fresh()) if s.rider.size() else {}; var hs := []
 			for h in s.horses: if h is Dictionary: var q: Dictionary = whole(h, PONY); q.look = whole(q.look, Horse.fresh().merged({"tack": Tack.bare()})); if Coats.BREEDS.has(q.look.breed): hs.append(q)
-			s.horses = hs; s.on = clampi(s.on, -1, hs.size() - 1); s.coins = clampi(s.coins, 0, 9999999); s.hour = clampf(s.hour, 0, 24); var ms := {}
+			mend(hs, s); s.horses = hs; s.on = clampi(s.on, -1, hs.size() - 1); s.coins = clampi(s.coins, 0, 9999999); s.hour = clampf(s.hour, 0, 24); var ms := {}
 			for k in s.medals: if s.medals[k] is Array and s.medals[k].size() == 5: ms[k] = s.medals[k].map(func(a): return clampi(int(a), 0, 3) if a is int or a is float else 0)
-			s.medals = ms; return s
+			s.medals = ms; s.shoes = s.shoes.filter(func(a): return a is int and a >= 0 and a < Shoes.AT.size()); return s
 		if p == p0 and mine: spoilt = true
 	return {}
 

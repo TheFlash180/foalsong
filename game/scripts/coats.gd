@@ -46,6 +46,20 @@ const BREEDS := {
 	"baroque": {name = "Iberian", mix = {warm = .5, draft = .2, arab = .3}, size = 1.0, stats = [7, 7, 9, 7, 8], feather = .15, coats = ["grey", "white", "bay", "black", "perlino"], say = "Dances before it is taught to."},
 	"unicorn": {name = "Unicorn", mix = {arab = .6, warm = .4}, size = 1.04, stats = [10, 10, 10, 10, 10], feather = .8, coats = ["unicorn"], say = "You are not imagining it."},
 }
+static var _kinds := {}
+## what a horse is: its breed, or the two it comes from, mixed
+static func kind(l: Dictionary) -> Dictionary:
+	var a: Dictionary = BREEDS[l.breed]; var c: String = l.get("cross", ""); if c == "" or c == l.breed or not BREEDS.has(c): return a
+	var k: String = l.breed + "+" + c; if _kinds.has(k): return _kinds[k]
+	var b: Dictionary = BREEDS[c]; var mix := {}; for q in [a, b]: for t in q.mix: mix[t] = mix.get(t, 0.0) + q.mix[t] * .5
+	var st := []; for i in 5: st.append(mini(10, int(ceilf((a.stats[i] + b.stats[i]) * .5))))
+	_kinds[k] = {name = "%s × %s" % [a.name, b.name], mix = mix, size = (a.size + b.size) * .5, stats = st, feather = (a.feather + b.feather) * .5, coats = a.coats + b.coats, say = "Something of both, and something nobody expected."}; return _kinds[k]
+## a foal of these two: nobody can say before what it will look like
+static func child(r: RandomNumberGenerator, a: Dictionary, b: Dictionary) -> Dictionary:
+	var l := Horse.fresh(); var p := [a, b]; var of := func(q: Dictionary) -> String: return q.breed if q.get("cross", "") == "" or r.randf() < .5 else q.cross
+	var k := [of.call(a), of.call(b)]; var i := r.randi() % 2; l.breed = k[i]; l.cross = k[1 - i] if k[0] != k[1] else ""; l.coat = p[r.randi() % 2].coat; if r.randf() < .22: var cs: Array = BREEDS[k[r.randi() % 2]].coats; l.coat = cs[r.randi() % cs.size()]
+	var q: Dictionary = p[r.randi() % 2]; l.patch = q.patch; l.patch_k = clampf(q.patch_k + r.randf_range(-.15, .15), .2, .8); l.face = p[r.randi() % 2].face; l.eye = p[r.randi() % 2].eye; for j in 4: l.socks[j] = p[r.randi() % 2].socks[j]
+	l.seed = r.randi() % 1000; l.build = clampf((a.build + b.build) * .5 + r.randf_range(-.25, .25), -.6, .6); l.height = clampf((a.height + b.height) * .5 + r.randf_range(-.02, .02), .95, 1.05); l.horn = (a.horn or b.horn) and (r.randf() < .5 or a.horn and b.horn); l.age = .02; l.tack = Tack.bare(); return l
 const MANES := ["Natural", "Long", "Short", "Hogged", "Plaited"]
 
 static func col(h: String) -> Color: return Color(h)

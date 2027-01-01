@@ -13,12 +13,31 @@ var flock := []
 var foals := []                    # Willowmere: [Steed, stall]
 var paused_time := false
 var brush: Node3D
+var dog: Dog
+var shoes: Shoes
+var fair: Fair
+func dog_view(c: Camera3D, _dt: float) -> void: var o := dog.position + Vector3(0, .42, 0); var f := Vector3(-sin(dog.yaw), 0, -cos(dog.yaw)); var r := f.cross(Vector3.UP); var a := (f + r * .55).normalized(); c.fov = 38; c.look_at_from_position(o + a * 2.1 + Vector3(0, .35, 0), o + a.cross(Vector3.UP) * .55)
+## Willowmere's own, for a foal
+func sires() -> Array:
+	var o := []; var i := 0
+	for b in ["larkmead", "thoroughbred", "desert", "thistle", "golden", "baroque", "shire", "spotted", "stock", "cob"]: var r := RandomNumberGenerator.new(); r.seed = 400 + i; o.append({"id": 0, "name": ["Captain", "Quicksilver", "Sirocco", "Bramley", "Midas", "Maestro", "Bosun", "Domino", "Ranger", "Patch"][i], "look": Horse.random(r, b), "skill": {}}); i += 1
+	return o
+func expect(a: Dictionary, b: Dictionary, price: int) -> void:
+	if Game.S.jobs.has("due") or Game.S.horses.size() >= 10 or not Game.pay(price): return
+	var r := RandomNumberGenerator.new(); r.randomize(); var k := {}; for q in a.skill: k[q] = snappedf((a.skill[q] + b.skill.get(q, 30.0)) * .15, .1)
+	Game.S.jobs.due = {"day": Game.S.day + 4, "look": Coats.child(r, a.look, b.look), "skill": k, "of": [a.name, b.name]}; Game.dirty = true; Game.save_game(); Sound.play("coins"); main.menu.close(true); main.menu.stack.clear(); main.hud.note("A foal is on the way", "%s and %s, in four nights" % [a.name, b.name])
+func due_text() -> String: var n: int = int(Game.S.jobs.due.day) - Game.S.day; return "%s and %s: a foal in %d %s" % [Game.S.jobs.due.of[0], Game.S.jobs.due.of[1], n, "night" if n == 1 else "nights"]
+## in the night, when nobody looked
+func _born() -> Dictionary:
+	var d: Dictionary = Game.S.jobs.get("due", {}); if d.is_empty() or Game.S.day < int(d.day) or Game.S.horses.size() >= 10: return {}
+	var l := Horse.fresh().merged(d.look, true); l.tack = Tack.bare().merged(d.look.get("tack", {}), true); Game.S.jobs.erase("due"); var q = Game.add_horse(Words.HORSES[randi() % Words.HORSES.size()], l, l.age); q.bond = 30.0; for k in d.skill: q.skill[k] = float(d.skill[k])
+	bring(q); return q
 const FEED := {"hay": ["Hay", 26.0, 0.0, 4], "oats": ["Oats", 20.0, 3.0, 7], "mash": ["Warm bran mash", 34.0, 8.0, 14], "carrot": ["Carrot", 4.0, 5.0, 3], "apple": ["Apple", 4.0, 5.0, 3], "herbs": ["Meadow herbs", 8.0, 14.0, 16]}
 func _init(m: Node) -> void: main = m; w = Game.world; pl = m.pl
 
 func build(boot: Boot) -> void:
 	for q in Game.S.horses: bring(q); boot.to(boot.want + .02); await get_tree().process_frame
-	_people(); await get_tree().process_frame; _hens(); _visitors(); _stands(); add_child(AirLife.new(w))
+	_people(); await get_tree().process_frame; _hens(); _visitors(); _stands(); add_child(AirLife.new(w)); shoes = Shoes.new(main); add_child(shoes); shoes.build(); fair = Fair.new(main); add_child(fair); dog = Dog.new(main); add_child(dog); dog.put(w.places.at(-21.4, -15.5), PI * .6)
 func bring(q: Dictionary) -> Steed: var s := Steed.new(w, q.look, q); s.id = q.id; add_child(s); herd[q.id] = s; home(s); return s
 ## to its own stall
 func home(s: Steed) -> void:
@@ -155,6 +174,9 @@ func _near(dt: float) -> void:
 		if s.speed < 6.0: add(l, "alt", "Pat", pat.bind(s))
 		ride_(s, dt)
 	else:
+		if dog.visible and dog.position.distance_to(p) < 1.9 and pl.hold == "" and pl.led == null and mine_near() == null:
+			if dog.tame(): add(l, "use", "Fuss over " + Game.S.dog.name, fuss_dog); add(l, "alt", "Throw a stick", dog.toss)
+			else: add(l, "use", "Say hello to the dog", main.tale.meet_dog)
 		for f: Folk in folk.values(): if f.visible and f.position.distance_to(p) < 2.5: add(l, "use", "Talk to " + f.name_, func(): main.tale.meet(f))
 		var s := mine_near(); if s: _beside(l, s)
 		_places(l, p); main.tale.offer(l, p)
@@ -208,6 +230,7 @@ func fetch(what: String) -> void:
 func eggs() -> void:
 	if Game.S.jobs.get("eggs", 0) == Game.S.day: main.hud.note("No more eggs today", ""); return
 	Game.S.jobs.eggs = Game.S.day; var n := randi_range(3, 7); Game.earn(n * 3); await job("gather", 1.8); main.hud.note("%d eggs" % n, "Gran sells them at the gate: %d coins" % (n * 3)); Sound.play("coins")
+func fuss_dog() -> void: dog.fuss(); pl.face_to = atan2(-(dog.position.x - pl.position.x), -(dog.position.z - pl.position.z)); await job("gather", 1.5); pl.face_to = INF
 ## a job done with the hands, a few seconds long
 func job(act: String, secs: float, sound := "") -> void:
 	pl.frozen = true; pl.who.anim.play(act, 1.0); if sound != "": Sound.play(sound, pl.position, -3.0)
@@ -305,7 +328,9 @@ func sleep() -> void:
 		if D.look.age < 1.0: var was: float = D.look.age; D.look.age = minf(1.0, was + .055 + .06 * care); D.grow = D.look.age; s.h.setup(D.look); s.figure(); var n := stage(D.look.age); if n != stage(was): news.append("%s is %s now" % [D.name, {"foal": "a foal", "weanling": "a weanling", "yearling": "a yearling", "young horse": "big enough to ride", "grown": "fully grown"}[n]])
 		home(s); show_dirt(s)
 	if "oathouse" in S.farm: S.stock.hay += 5; S.stock.oats += 3; news.append("fresh hay is in")
-	Game.S.on = clampi(S.on, 0, S.horses.size() - 1) if S.horses.size() else -1; pl.put(w.places.at(-26.5, -18), -PI * .5); main.cam.snap(); w.set_time(7.0, 0.0); main.remember(); Game.dirty = true; Game.save_game(); await get_tree().create_timer(.6).timeout; Sound.play("rooster", Vector3.INF, -6.0); main.hud.fade(0.0, 1.2); pl.frozen = false; moving = false; main.hud.title("Day %d" % S.day, "    ".join(news), 2.6); main.tale.step("sleep")
+	Game.S.on = clampi(S.on, 0, S.horses.size() - 1) if S.horses.size() else -1; pl.put(w.places.at(-26.5, -18), -PI * .5); main.cam.snap(); w.set_time(7.0, 0.0); main.remember(); Game.dirty = true; Game.save_game(); await get_tree().create_timer(.6).timeout; Sound.play("rooster", Vector3.INF, -6.0); main.hud.fade(0.0, 1.2); pl.frozen = false; moving = false; main.hud.title("Day %d" % S.day, "    ".join(news), 2.6); dog.put(w.places.at(-24.4, -15.0), PI * .5)
+	var b := _born(); if b.size(): main.tale.born(b)
+	else: main.tale.step("sleep")
 static func stage(a: float) -> String: return "foal" if a < .22 else "weanling" if a < .45 else "yearling" if a < .68 else "young horse" if a < 1.0 else "grown"
 ## to another place, by the road, in no time
 func travel(where: String) -> void:
@@ -316,7 +341,7 @@ func arrive(where: String) -> void:
 	var d: Array = DOORS[where]; var p := w.places.at(d[0], d[1]); var far := pl.at().distance_to(p); Game.S.hour = minf(23.5, Game.S.hour + far / 900.0)
 	if pl.mode == "ride": pl.steed.put(p, d[2]); pl.position = p
 	else: pl.put(p, d[2]); if pl.led: pl.led.put(w.places.at(d[0] + 1.6, d[1] + 1.0), d[2])
-	main.cam.snap(); main.here = "?"
+	main.cam.snap(); main.here = "?"; dog.heel()
 func mirror(c: Camera3D, dt: float) -> void: var o := pl.position; var k: float = main.menu.close_up if main.menu else 0.0; mk = lerpf(mk, k, 1.0 - exp(-dt * 5.0)); var a: float = pl.yaw + PI + .25; c.fov = lerpf(34.0, 22.0, mk); var at := o + Vector3(0, lerpf(1.0, 1.5 * pl.who.tall, mk), 0); var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); var side := f.cross(Vector3.UP); c.look_at_from_position(at + f * lerpf(4.2, 2.1, mk) + Vector3(0, .15, 0) + side * .2, at - side * lerpf(-.85, -.28, mk))
 var mk := 0.0
 

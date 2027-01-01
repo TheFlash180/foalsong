@@ -32,7 +32,9 @@ def hits(x, n=8, gap=.12, back=.006):
         if d[i] <= 0: break
         o.append(i / SR + .004); d[max(0, i - int(gap * SR)):i + int(gap * SR)] = 0
     return sorted(max(0, t - back) for t in o)
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))      # names to write; nothing: all of them
 def save(n, x, q=5):
+    if ONLY and n.split('/')[1].rsplit('_', 1)[0] not in ONLY: return
     f = f'{OUT}/{n}.ogg'; os.makedirs(os.path.dirname(f), exist_ok=True); t = f'/tmp/snd_{os.getpid()}.wav'; x = np.clip(x, -1, 1); wavfile.write(t, SR, (x * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', t, '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', f], check=True); os.remove(t)
 def bank(n, l, pk=-3.0):
     for i, x in enumerate(l): save(f'sfx/{n}_{i + 1}', level(mono(x), pk))
@@ -92,6 +94,8 @@ t = T(1.05); f = np.where(t < .42, 1500 + 900 * np.sin(np.clip(t / .42, 0, 1) * 
 def tone(hz, s, k=6.0, h=(1, .3, .1)): t = T(s); return sum(a * np.sin(2 * np.pi * hz * (i + 1) * t) for i, a in enumerate(h)) * np.exp(-k * t) * np.minimum(1, t / .003)
 bank('ui_move', [tone(660, .12, 34)], -22); bank('ui_ok', [mix((tone(587, .3, 14), 0, .6), (tone(880, .4, 11), .06, .6))], -16); bank('ui_back', [mix((tone(587, .3, 16), 0, .5), (tone(440, .35, 13), .06, .5))], -18); bank('ui_open', [mix((tone(440, .3, 14), 0, .5), (tone(659, .4, 11), .05, .5))], -18); bank('ui_talk', [tone(494, .09, 40)], -22)
 bank('shutter', [mix((n(cut(rel, .68, .9, .001, .1)), 0, .6), (n(cut(rel, .68, .8, .001, .05)), .09, .5))], -10)
+
+bk = take(390805, 'the dog'); bank('bark', [cut(bk, a - .03, a + .34, .004, .12) for a in (9.84, 10.92, 12.92, 14.0, 15.12, 16.42)], -7); bank('pant', [cut(band(take(144028, 'the dog, out of breath'), 250), 4.9, 7.25, .15, .3)], -16)
 
 # --- all round ----------------------------------------------------------------------------------------------------------------
 loop('birds', band(take(394851, 'birds'), 900), -27); loop('crickets', band(take(395222, 'crickets at night'), 700), -29); loop('rain', band(take(398739, 'rain')[:int(16.4 * SR)], 90), -22); loop('river', band(take(411843, 'the river'), 80), -23); loop('crowd', cut(take(421168, 'the crowd, waiting'), .5, 7.6, .01, .01), -26)

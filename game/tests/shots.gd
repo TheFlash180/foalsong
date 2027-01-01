@@ -9,6 +9,9 @@ func pic(n: String) -> void:
 	if DisplayServer.get_name() == "headless": return
 	get_viewport().disable_3d = false; for i in 5: await get_tree().process_frame
 	await RenderingServer.frame_post_draw;  get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n]); print(n, "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)); get_viewport().disable_3d = true
+func hold(fov: float, f: Callable) -> void:
+	m.cam.held = func(c: Camera3D, _d: float) -> void:
+		var a: Array = f.call(); c.fov = fov; c.look_at_from_position(a[0], a[1])
 func run(k: String, l: int, until: Callable, f := {}) -> void:
 	Game.S.on = 1; L.enter(k, l); var c: Contest = m.contest; if f.has("bot"): c.bot = f.bot
 	var t := 0.0; while t < 60.0 and not until.call(c): await get_tree().process_frame; t += get_process_delta_time()
@@ -37,6 +40,19 @@ func _ready() -> void:
 			"start": await run("race", 1, func(c: Contest): return c.phase == "run"); await pic(s); m.contest.leave(true)
 			"chase": await run("chase", 1, func(c: Contest): return c.time > 7.0 and c.s.air); await pic(s); m.contest.leave(true)
 			"dressage", "trail", "rings", "archery", "poles", "flags", "barrels", "cross", "high", "endurance", "reining", "hand": await run(s, 1, func(c: Contest): return c.time > float(Game.opt("t", "7"))); await pic(s); m.contest.leave(true)
+			"dog", "stick", "dogride", "dogpage", "shoe", "pair", "fair", "warmup", "honour", "pin", "meetdog":
+				Game.S.dog.name = "" if s == "meetdog" else "Pip"
+				match s:
+					"meetdog": pl.put(P.at(-21.4, -13.4), 0.1); m.cam.snap(); await w(1.2); await pic(s)
+					"dog": pl.put(P.at(-4, 20), -.6); m.cam.snap(); L.dog.put(P.at(-3.2, 17.4), 2.6); await w(5.0); await pic(s)
+					"stick": pl.put(P.at(-4, 20), -.6); m.cam.snap(); L.dog.heel(); await w(.6); L.dog.toss(); await w(1.3); await pic(s); await w(4.0)
+					"dogride": L.tack_up(h); h.put(P.at(-60, 150), -PI * .5 - .5); pl.sit(h); L.dog.heel(); m.cam.snap(); m.ctl.fake = {"move": Vector2(0, -1), "go": .55}; await w(3.6); hold(42, func(): return [h.position + h.fwd() * 4.6 + h.global_basis.x * 4.0 + Vector3(0, .9, 0), h.position + Vector3(0, .9, 0)]); await w(.2); await pic(s); m.cam.held = Callable(); m.ctl.fake = {}
+					"dogpage": pl.put(P.at(-22, -12), 0.0) if pl.mode == "foot" else null; L.dog.put(P.at(-20.4, -10.5), 2.0); m.menu.open("dog"); await w(1.0); await pic(s); m.menu.close()
+					"shoe": var n: Node3D = L.shoes.l[3]; pl.put(n.position + Vector3(1.5, 0, 3.4), .25) if pl.mode == "foot" else h.put(n.position + Vector3(1.5, 0, 5.0), .25); L.dog.put(n.position + Vector3(-1.6, 0, 1.9), 0.0); m.cam.snap(); await w(2.4); await pic(s)
+					"pair": m.menu.open("pair"); await w(.9); await pic(s); m.menu.close()
+					"fair", "warmup": Game.S.hour = 10.5; Game.world.set_time(10.5); var to := P.at(345, -90) if s == "fair" else P.at(338, -160); var fr := P.at(331, -72) if s == "fair" else P.at(312, -136); pl.put(P.at(329, -80), 2.0) if pl.mode == "foot" else h.put(P.at(331, -74), 3.6); hold(46, func(): return [fr + Vector3(0, 2.0, 0), to + Vector3(0, .8, 0)]); await w(9.0); await pic(s); m.cam.held = Callable()
+					"pin": L.tack_up(h); h.put(P.at(-2, 20), 0.0); Pin.give(h, 3); hold(30, func(): return [h.position + Vector3(-2.2, 1.9, -2.6), h.position + Vector3(0, 1.75, -1.0)]); await w(1.0); await pic(s); m.cam.held = Callable()
+					"honour": Game.S.on = 1; L.enter("barrels", 0); await w(2.0); var c: Contest = m.contest; c.time = 5.0; c.limit = 60.0; c.finish(); await w(.6); m.menu.close(); c.honour(); await w(5.0); await pic(s); await w(12.0)
 			"glade": Game.S.hour = 23.0; Game.world.set_time(23.0); pl.put(P.at(-330, -548), 0.0); m.cam.snap(); await w(1.5); await pic(s)
 			"uni":
 				if pl.mode == "ride": pl.get_off(); pl._down(1.0)

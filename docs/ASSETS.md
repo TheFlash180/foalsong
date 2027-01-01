@@ -8,7 +8,8 @@ Everything in the game may be given away freely. Nothing was paid for.
 | How people walk, run and stand | CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu | free to use |
 | People: bodies and faces | MakeHuman | CC0 |
 | Trees, plants, stones, props, ground and wood (names in `tools/fetch_assets.py`) | Poly Haven, polyhaven.com | CC0 |
-| Recordings of hooves, horses, birds, weather, crowd (each one in `docs/sounds.csv`) | Freesound, by way of FSD50K | CC0 for every clip; the collection CC BY 4.0 |
+| The dog, the horseshoes, the rosettes | made for this game (`tools/make_dog.py`, `game/scripts/shoes.gd`, `pin.gd`) | free with the game |
+| Recordings of hooves, horses, a dog, birds, weather, crowd (each one in `docs/sounds.csv`) | Freesound, by way of FSD50K | CC0 for every clip; the collection CC BY 4.0 |
 | Instruments in the music | FluidR3 GM soundfont, Frank Wen | MIT |
 | Fraunces (titles) | The Fraunces Project Authors | SIL Open Font License |
 | Nunito (all other text) | The Nunito Project Authors | SIL Open Font License |

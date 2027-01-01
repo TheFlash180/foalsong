@@ -14,7 +14,7 @@ func _ready() -> void:
 		await L.sleep(); await w(.2)
 	ok(f.D.look.age >= .68, "grown %.2f" % f.D.look.age); print("story ", T.n); T.n = 11; L.ride(f); await w(4.5); ok(pl.steed == f, "rides the foal"); ok(T.n == 12, "first ride %d" % T.n); L.whistle(); pl.get_off(); await w(1.5); Game.S.coins = 9000
 	for k in Words.PRICE: m.menu._buy(k, Words.PRICE[k])
-	for p in ["pause", "options", "book", "shop", "classes", "class", "you", "tack", "map", "house", "feed", "credits", "foals", "name", "update", "trouble", "journeys"]:
+	for p in ["pause", "options", "book", "shop", "classes", "class", "you", "tack", "map", "house", "feed", "credits", "foals", "name", "update", "trouble", "journeys", "dog", "pair"]:
 		m.menu.open(p); await get_tree().process_frame
 		if Menu.TABS.has(p): for i in Menu.TABS[p].size(): m.menu._tab(i); await get_tree().process_frame
 		if p == "tack": m.menu._gear("saddle", "western"); m.menu._coat("dye", "ff7ab8")

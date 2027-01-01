@@ -1,3 +1,12 @@
+**Foalsong 0.4.0**
+
+- **Important, saved stories:** versions 0.1 to 0.3 lost most of each horse (name, looks, training), most medals, and the rider's looks when a story was opened again. That is fixed. Horses already lost can be named again, Biscuit gets his own coat back, and there are 1500 coins to say sorry. Lost medals and training can't be brought back.
+- **A dog:** a collie is waiting on the porch. Give it a name and it comes along, on foot and beside the horse. Throw a stick, choose its coat and collar.
+- **Golden horseshoes:** twenty-four are hidden about the valley. The dog can smell them. Find them all for a golden bridle and saddle.
+- **A foal of your own horses:** ask Hettie. Coat, build and talent come from both parents, and nobody knows which until the morning it is born.
+- **A livelier showground:** visitors among the tents and riders warming up.
+- **Lap of honour:** after a gold, with a rosette on the bridle for the rest of the day.
+
 **Foalsong 0.3.0**
 
 - **Smoother with many horses:** races ask the processor for about half of what they did.

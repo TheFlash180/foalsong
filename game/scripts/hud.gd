@@ -193,7 +193,7 @@ class Panel_ extends Control:
 			else: draw_circle(c, 11 * k, Color(.85, .86, 1.0)); draw_circle(c + Vector2(5, -3) * k, 9 * k, Color(.17, .08, .15))
 			text("Day %d   %02d:%02d" % [S.day, int(h), int(fmod(h, 1.0) * 6.0) * 10], r.position + Vector2(52, 33) * k, 23); var cc := r.position + Vector2(228 * k, 24 * k); draw_circle(cc, 11 * k, Color(.85, .60, .22)); draw_circle(cc, 8 * k, Ui.GOLD); text(str(int(round(coin))), cc + Vector2(18, 9) * k, 25, Ui.GOLD)
 			var g: String = m.goal_text(); if g != "" and Game.set_.hints: var gw := Ui.f_ui.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.size(22)).x; plate(Rect2(size.x - 40 - gw - 40, 96 * k, gw + 40, 38 * k), Color(.17, .08, .15, .55)); text(g, Vector2(size.x - 60 - gw, 96 * k + 27 * k), 22, Ui.PALE, Ui.f_ui)
-		if m.contest: _class(m.contest, k)
+		if m.contest and m.contest.phase != "honour": _class(m.contest, k)
 		var pl: Player = m.pl; var s: Steed = pl.steed if pl.steed else m.near_mine()
 		need = move_toward(need, 1.0 if s else 0.0, .06); if s == null: return
 		var o := Vector2(44, size.y - 118 * k)
@@ -201,7 +201,7 @@ class Panel_ extends Control:
 			var wd := 330.0 * k; draw_style_box(Ui.box(Color(.17, .08, .15, .72), 0, 18), Rect2(o, Vector2(wd, 84 * k))); text(s.D.name, o + Vector2(20, 32) * k, 25, Ui.PALE, Ui.f_title); var hearts := clampf(s.D.bond / 20.0, 0, 5)
 			for i in 5: _heart(o + Vector2(wd - 122 * k + i * 22 * k, 24 * k), 8.5 * k, Color(1.0, .42, .56) if hearts >= i + .5 else Color(1, 1, 1, .2))
 			for i in 4: var x := o.x + 20 * k + i * 74 * k; var v: float = clampf(s.D[FACES[i][0]] / 100.0, 0, 1); _icon(i, Vector2(x + 8 * k, o.y + 60 * k), k, Color(FACES[i][1], 1.0 if v > .3 else .55 + .45 * sin(Time.get_ticks_msec() * .008))); draw_rect(Rect2(x + 22 * k, o.y + 57 * k, 42 * k, 6 * k), Color(1, 1, 1, .18)); draw_rect(Rect2(x + 22 * k, o.y + 57 * k, 42 * k * v, 6 * k), FACES[i][1] if v > .3 else Color(1.0, .38, .32))
-		if pl.steed and pl.mode == "ride" and (s.breath < 99.0 or m.contest):
+		if pl.steed and pl.mode == "ride" and (s.breath < 99.0 or m.contest) and not (m.contest and m.contest.phase == "honour"):
 			var bw := 300.0 * k; var b := Rect2(size.x * .5 - bw * .5, size.y - 58 * k, bw, 9 * k); draw_style_box(Ui.box(Color(.17, .08, .15, .7), 0, 6), b.grow(4)); var v := s.breath / 100.0; draw_style_box(Ui.box(Color(1.0, .36, .3) if s.spent or v < .2 else Ui.GOLD if v < .5 else Color(.62, .86, .52), 0, 5), Rect2(b.position, Vector2(maxf(b.size.x * v, 8), b.size.y)))
 	## a class: the clock and what it stands at above, what is asked for now below it
 	func _class(c: Contest, k: float) -> void:

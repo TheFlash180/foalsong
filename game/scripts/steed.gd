@@ -48,7 +48,7 @@ func _enter_tree() -> void: all.append(self)
 func _exit_tree() -> void: all.erase(self)
 ## what it can do: the breed gives the start, training the rest, and a tired, hungry or sad horse gives less
 func figure() -> void:
-	var b: Array = Coats.BREEDS[h.look.breed].stats; var ks := ["speed", "jump", "agility", "stamina", "manners"]; var k := 1.0
+	var b: Array = Coats.kind(h.look).stats; var ks := ["speed", "jump", "agility", "stamina", "manners"]; var k := 1.0
 	if D.size(): k = lerpf(.86, 1.0, clampf((D.food + D.water + D.joy + D.fit) / 280.0, 0, 1))
 	for i in 5: stat[ks[i]] = (b[i] * .62 + (D.skill[ks[i]] * .055 if D.size() else 3.0)) * k * lerpf(.55, 1.0, smoothstep(.3, 1.0, h.look.age))
 func size() -> float: return h.H / 1.6

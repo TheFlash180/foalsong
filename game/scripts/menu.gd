@@ -16,7 +16,7 @@ var tw: Tween
 var tip: Label                 # what the chosen option does
 var keys_: Array[String] = []  # the options on this page
 var rep := 0.0
-const LIVE := ["you", "tack", "foals", "name", "result", "class", "classes", "horse"]
+const LIVE := ["you", "tack", "dog", "foals", "name", "result", "class", "classes", "horse"]
 var close_up := 0.0
 var naming := {}
 const TABS := {"options": ["Picture", "Sound", "Play", "Comfort", "Controls"], "you": ["Face", "Hair", "Clothes", "Colours"], "tack": ["Tack", "Colours", "Mane and tail"], "shop": ["For the horse", "For you", "Feed", "The farm"], "book": ["Horses", "Rosettes", "Records"]}
@@ -177,7 +177,7 @@ func _p_pause() -> void:
 	var v := _col(110, _hh() * .12); _head(v, "A short rest"); var c: Contest = main.contest
 	if c: v.add_child(Ui.label(c.LEVELS[c.level] + ", " + c.K.name, 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Start this class again", func(): var k = c.kind; var l = c.level; var pr = c.practice; close(); c.leave(true); main.life.enter(k, l, pr)); _b(v, "Leave the class", func(): close(); c.leave())
 	else:
-		v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Horses and rosettes", open.bind("book")); _b(v, "Take a photo", main.photo.bind(true))
+		v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Horses and rosettes", open.bind("book")); if Game.S.dog.name != "": _b(v, Game.S.dog.name, open.bind("dog")); _b(v, "Take a photo", main.photo.bind(true))
 	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
 
 ## one more line under the others, only while there is something new
@@ -308,9 +308,11 @@ func show_page(p: String) -> void:
 		if main.phase == "play" and main.pl.mode == "ride": var st: Steed = main.pl.steed; st.speed = 0.0; main.pl.get_off(); main.pl._down(1.0); L.home(st)
 		if main.phase == "play" and main.pl.mode == "foot": var q: Vector3 = w_at(-26.4, -13.4); main.pl.put(q, 0.0); main.pl.frozen = true
 	elif p == "foals": main.cam.held = L.foal_view
+	elif p == "dog": main.cam.held = L.dog_view
 	elif p == "tack": L.bring_out(); main.cam.held = L.horse_view
 	elif p == "name":
-		if L.foals.size() and main.here == "stud": main.cam.held = L.foal_view
+		if naming.get("dog", false): main.cam.held = L.dog_view
+		elif L.foals.size() and main.here == "stud": main.cam.held = L.foal_view
 		else:
 			var hs: Steed = L.herd.get(int(naming.get("id", -1)))
 			if hs and hs.busy == "stall": L.bring_out(hs.id)
@@ -355,8 +357,11 @@ func _p_name() -> void:
 	for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ-": var b := Ui.button(c, func(): _letter(c if typed == "" or typed.ends_with(" ") or typed.ends_with("-") else c.to_lower()), 30); b.alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size = Vector2(78, 58); b.set_meta("n", n_); n_ += 1; g.add_child(b)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(Ui.gap(8)); v.add_child(h); _b(h, "Space", _letter.bind(" "), 28); _b(h, "Erase", _letter.bind(""), 28); _b(h, "Suggest one", _suggest, 28); var d := _b(h, "Done", _named, 34); d.add_theme_color_override("font_color", Ui.GOLD)
 func _letter(c: String) -> void: typed = typed.left(-1) if c == "" else (typed + c).left(16); shown.text = typed + "_"; Sound.play("ui_move")
-func _suggest() -> void: typed = Words.GIRLS[randi() % Words.GIRLS.size()] if naming.is_empty() else Words.HORSES[randi() % Words.HORSES.size()]; shown.text = typed + "_"; Sound.play("ui_move")
+func _suggest() -> void: typed = Words.GIRLS[randi() % Words.GIRLS.size()] if naming.is_empty() else (Words.DOGS if naming.get("dog", false) else Words.HORSES)[randi() % 10]; shown.text = typed + "_"; Sound.play("ui_move")
 func _named() -> void:
+	if main.phase == "play" and naming.get("dog", false):
+		var tt := typed.strip_edges(); if tt == "": _suggest(); return
+		else: remove_meta("typing"); Sound.play("ui_ok"); naming = {}; Game.S.dog.name = tt; Game.dirty = true; close(); main.tale.dog_named(); return
 	var t := typed.strip_edges(); if t == "": _suggest(); return
 	remove_meta("typing"); Sound.play("ui_ok")
 	if naming.is_empty(): Game.S.name = t; Game.dirty = true; if main.phase == "make": close(); main.hud.fade(1.0, .5).finished.connect(main.start); return
@@ -374,12 +379,25 @@ class Bar extends Control:
 	func _draw() -> void: draw_style_box(Ui.box(Color(1, 1, 1, .14), 0, 5), Rect2(0, 8, 300, 12)); draw_style_box(Ui.box(Ui.AMBER, 0, 5), Rect2(0, 8, 300 * a * .7, 12)); if b > 0.01: draw_style_box(Ui.box(Ui.GOLD, 0, 5), Rect2(300 * a * .7 - 4, 8, 300 * b * .3 + 4, 12))
 func _p_foals() -> void:
 	var L: Life = main.life; if L.foals.is_empty(): L.make_foals()
-	var i: int = clampi(remember.get("foal", 0), 0, L.foals.size() - 1); var f: Array = L.foals[i]; var k: Dictionary = f[0].h.look; var b: Dictionary = Coats.BREEDS[k.breed]; var price: int = f[2]; var free: bool = main.tale.n <= 5
+	var i: int = clampi(remember.get("foal", 0), 0, L.foals.size() - 1); var f: Array = L.foals[i]; var k: Dictionary = f[0].h.look; var b: Dictionary = Coats.kind(k); var price: int = f[2]; var free: bool = main.tale.n <= 5
 	var v := _col(110, _hh() * .10, 640); _head(v, "A little one like this" if k.age < .5 else "Ready to ride"); v.add_child(Ui.label(b.name, 40, Ui.AMBER, 1)); v.add_child(Ui.label("%s%s, %s" % [Coats.NAMES.get(k.coat, ""), "" if k.patch == 0 else " " + Coats.PATCHES[k.patch].to_lower(), ("a few weeks old" + (". Born dark, it turns grey as it grows" if k.coat in ["grey", "steel", "fleabitten"] else "")) if k.age < .5 else "grown"], 26, Ui.PALE)); v.add_child(Ui.gap(8)); var t := Ui.label(b.say, 26, Ui.DIM); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size.x = 600; v.add_child(t); v.add_child(Ui.gap(10)); bars(v, b.stats); v.add_child(Ui.gap(14))
 	var ok: bool = (free and k.age < .5) or (not free and Game.S.coins >= price and Game.S.horses.size() < 10); var buy := _b(v, "This one" if free and k.age < .5 else "Take it home, %d coins" % price, func(): L.adopt(i, 0 if free else price), 36); buy.disabled = not ok; buy.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE
 	if not free: v.add_child(Ui.label("You have %d coins%s" % [Game.S.coins, "" if Game.S.horses.size() < 10 else ". The barn is full."], 24, Ui.GOLD))
 	_b(v, "The next one", _turn.bind(1)); _b(v, "The one before", _turn.bind(-1)); _b(v, "Not yet", back)
 
+## two of them, and a foal in four nights
+func _p_pair() -> void:
+	var L: Life = main.life; var v := _col(110, _hh() * .10, 760); _head(v, "A foal of your own"); var hs: Array = Game.S.horses.filter(func(q): return q.look.age >= 1.0); var t := Ui.label("It takes four nights. The coat, the legs and the temper come from both, and nobody knows which until morning.", 26, Ui.DIM); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size.x = 720; v.add_child(t); v.add_child(Ui.gap(12))
+	if hs.is_empty(): v.add_child(Ui.label("None of your horses is fully grown yet.", 28, Ui.AMBER)); _b(v, "Back", back); return
+	var ot := L.sires(); var a: int = clampi(remember.get("pa", 0), 0, hs.size() - 1); var ps := hs.filter(func(q): return q != hs[a]) + ot; var b: int = clampi(remember.get("pb", 0), 0, ps.size() - 1); var price: int = 300 if ps[b].get("id", 0) > 0 else 650
+	_choose(v, "One of yours", range(hs.size()), hs.map(func(q): return q.name), func(): return a, func(i): remember.pa = i; _keep(); _build.call_deferred()); v.add_child(Ui.label(_looks(hs[a].look), 24, Ui.DIM)); _choose(v, "And", range(ps.size()), ps.map(func(q): return q.name), func(): return b, func(i): remember.pb = i; _keep(); _build.call_deferred()); v.add_child(Ui.label(_looks(ps[b].look) + ("" if ps[b].get("id", 0) > 0 else ", of Willowmere"), 24, Ui.DIM)); v.add_child(Ui.gap(12))
+	var st := []; for i in 5: st.append((Coats.kind(hs[a].look).stats[i] + Coats.kind(ps[b].look).stats[i]) * .5)
+	bars(v, st); v.add_child(Ui.gap(14)); var full: bool = Game.S.horses.size() >= 10; var ok: bool = Game.S.coins >= price and not full; var go := _b(v, "Yes, these two   (%d coins)" % price, func(): L.expect(hs[a], ps[b], price), 36); go.disabled = not ok; go.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE; v.add_child(Ui.label("The barn is full." if full else "You have %d coins" % Game.S.coins, 24, Ui.GOLD)); _b(v, "Not now", back)
+func _looks(k: Dictionary) -> String: return "%s, %s%s" % [Coats.kind(k).name, Coats.NAMES.get(k.coat, "").to_lower(), "" if k.patch == 0 else " " + Coats.PATCHES[k.patch].to_lower()]
+# --- the dog --------------------------------------------------------------------------------------
+func _p_dog() -> void:
+	var g: Dictionary = Game.S.dog; var dg: Dog = main.life.dog; var v := _col(110, _hh() * .16, 720); _head(v, g.name); v.add_child(Ui.label("Friendship %d of 100" % int(g.bond), 26, Ui.AMBER)); v.add_child(Ui.gap(10)); var cs := DogBody.COATS.keys(); _choose(v, "Coat", cs, cs, func(): return g.coat, func(x): g.coat = x; Game.dirty = true; dg.dress()); _choose(v, "Collar", Words.COLOURS.map(func(q): return q[1]), Words.COLOURS.map(func(q): return q[0]), func(): return g.collar, func(x): g.collar = x; Game.dirty = true; dg.dress())
+	_choose(v, "Comes along", [true, false], ["Everywhere", "Stays at home"], func(): return g.along, func(x): g.along = x; Game.dirty = true); _b(v, "Another name", func(): naming = {"dog": true, "name": g.name}; open("name")); _b(v, "Back", back)
 # --- the show office -------------------------------------------------------------------------------
 class Dots extends Control:
 	var m: Array
@@ -402,7 +420,7 @@ func _p_class() -> void:
 	for i in 5:
 		var ok: bool = i == 0 or Game.medal(k, i - 1) > 0; var fee: int = Contest.FEE[i]; var can: bool = ok and Game.S.coins >= fee; var m = Game.medal(k, i); var b := _b(v, Contest.LEVELS[i], func(): _enter(k, i, q), 34); b.disabled = not can; b.focus_mode = Control.FOCUS_ALL if can else Control.FOCUS_NONE; var bk := "%s%d" % [k, i]; var best: float = Game.S.best.get(bk, -1.0)
 		var r := Ui.label("needs a medal below" if not ok else "%s   %d to enter, %d to win" % [["", "bronze", "silver", "gold"][m], fee, Contest.PRIZE[i]], 23, Ui.DIM if m < 3 else Ui.GOLD); r.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); r.offset_right = -22; r.grow_horizontal = Control.GROW_DIRECTION_BEGIN; r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(r); _say(b, "Your best: " + _best(k, best) if best >= 0.0 else "")
-	v.add_child(Ui.gap(8)); _b(v, "Back", back, 28); var side := _col(1000, 250, 520); side.add_child(Ui.label(q.name, 40, Ui.AMBER, 1)); side.add_child(Ui.label(Coats.BREEDS[q.look.breed].name, 24, Ui.DIM)); side.add_child(Ui.gap(8)); bars(side, Coats.BREEDS[q.look.breed].stats, q.skill)
+	v.add_child(Ui.gap(8)); _b(v, "Back", back, 28); var side := _col(1000, 250, 520); side.add_child(Ui.label(q.name, 40, Ui.AMBER, 1)); side.add_child(Ui.label(Coats.kind(q.look).name, 24, Ui.DIM)); side.add_child(Ui.gap(8)); bars(side, Coats.kind(q.look).stats, q.skill)
 func _best(k: String, v: float) -> String: return {"low": "%d faults in %s" % [int(v / 1000.0), Ui.clock(fmod(v, 1000.0))], "score": "%.1f" % v}.get(Contest.KINDS[k].sort, Ui.clock(v))
 func _enter(k: String, l: int, q: Dictionary) -> void:
 	if not Game.pay(Contest.FEE[l]): return
@@ -427,6 +445,7 @@ func _p_result() -> void:
 	if c.best_new: v.add_child(Ui.label("Your best so far", 26, Ui.GOLD))
 	v.add_child(Ui.gap(6)); v.add_child(Ui.label("+%d coins" % c.prize, 30, Ui.GOLD)); v.add_child(Ui.gap(16))
 	if c.medal > 0 and c.level < 4: var fee: int = Contest.FEE[c.level + 1]; var nb := _b(v, "On to %s   (%d coins)" % [c.LEVELS[c.level + 1], fee], _again_class.bind(c.level + 1), 34); nb.disabled = Game.S.coins < fee; nb.focus_mode = Control.FOCUS_ALL if Game.S.coins >= fee else Control.FOCUS_NONE
+	if c.medal == 3 and c.kind != "hand": _b(v, "Lap of honour", func(): close(); c.honour(), 34)
 	_b(v, "Once more", _again_class.bind(c.level), 34); _b(v, "Back to the showground", _leave_class, 32)
 	if c.medal > 0: var r := Rosette.new(c.medal); body.add_child(r); r.position = Vector2(root.size.x - 620, _hh() * .2); r.scale = Vector2.ONE * 1.35
 func _again_class(l: int) -> void:
@@ -470,7 +489,8 @@ func _p_tack() -> void:
 			if not grown: s.add_child(Ui.label("Too young for a saddle.", 26, Ui.DIM))
 			else:
 				var sd := ["english"]; if Game.owns("western"): sd.append("western")
-				_choose(s, "Saddle", sd, ["English", "Western"], func(): return g.call("saddle"), func(x): _gear("saddle", x)); _choose(s, "Leather", ["black", "havana", "chestnut", "tan", "oxblood", "white"], ["Black", "Havana", "Chestnut", "Tan", "Oxblood", "White"], func(): return g.call("leather"), func(x): _gear("leather", x)); if Game.owns("glitter"): _choose(s, "Glitter", [false, true], ["No", "Yes!"], func(): return g.call("glitter"), func(x): _gear("glitter", x))
+				_choose(s, "Saddle", sd, ["English", "Western"], func(): return g.call("saddle"), func(x): _gear("saddle", x)); var lt := ["black", "havana", "chestnut", "tan", "oxblood", "white"]; if Game.owns("gold"): lt.append("gold")
+				_choose(s, "Leather", lt, lt.map(func(x): return x.capitalize()), func(): return g.call("leather"), func(x): _gear("leather", x)); if Game.owns("glitter"): _choose(s, "Glitter", [false, true], ["No", "Yes!"], func(): return g.call("glitter"), func(x): _gear("glitter", x))
 			_say(_b(s, "More in the catalogue", open.bind("shop"), 26), "")
 		1:
 			if grown:
@@ -489,12 +509,13 @@ func _p_book() -> void:
 	var v := _col(110, 84, 940); _head(v, "Larkmead's book"); _tabs(v); var s := _scroll(v, _hh() - 510); var S: Dictionary = Game.S
 	match tab:
 		0:
+			if S.jobs.has("due"): s.add_child(Ui.label(main.life.due_text(), 26, Ui.GOLD)); s.add_child(Ui.gap(8))
 			for q in S.horses:
-				var on: bool = q == Game.horse(); var b := _b(s, q.name + ("   (the one that comes when you whistle)" if on else ""), func(): if q.look.age >= .68: S.on = S.horses.find(q); Game.dirty = true; _keep(); _build.call_deferred(), 34); _say(b, "Choose it to make it the one that comes when you whistle." if q.look.age >= .68 else ""); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); var a := VBoxContainer.new(); h.add_child(_wide(4)); h.add_child(a); s.add_child(h); a.add_child(Ui.label("%s, %s" % [Coats.BREEDS[q.look.breed].name, {"foal": "a foal", "weanling": "a weanling", "yearling": "a yearling", "young horse": "young", "grown": "grown"}[Life.stage(q.look.age)]], 24, Ui.DIM)); a.add_child(Ui.label("Friendship %d of 100" % int(q.bond), 24, Ui.AMBER)); a.add_child(Ui.label("Food %d   water %d   coat %d   straw %d" % [q.food, q.water, q.clean, q.bed], 22, Ui.DIM)); if q.wins > 0: a.add_child(Ui.label("%d golds" % q.wins, 22, Ui.GOLD))
+				var on: bool = q == Game.horse(); var b := _b(s, q.name + ("   (the one that comes when you whistle)" if on else ""), func(): if q.look.age >= .68: S.on = S.horses.find(q); Game.dirty = true; _keep(); _build.call_deferred(), 34); _say(b, "Choose it to make it the one that comes when you whistle." if q.look.age >= .68 else ""); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); var a := VBoxContainer.new(); h.add_child(_wide(4)); h.add_child(a); s.add_child(h); a.add_child(Ui.label("%s, %s" % [Coats.kind(q.look).name, {"foal": "a foal", "weanling": "a weanling", "yearling": "a yearling", "young horse": "young", "grown": "grown"}[Life.stage(q.look.age)]], 24, Ui.DIM)); a.add_child(Ui.label("Friendship %d of 100" % int(q.bond), 24, Ui.AMBER)); a.add_child(Ui.label("Food %d   water %d   coat %d   straw %d" % [q.food, q.water, q.clean, q.bed], 22, Ui.DIM)); if q.wins > 0: a.add_child(Ui.label("%d golds" % q.wins, 22, Ui.GOLD))
 				if q.look.age < 1.0: a.add_child(Ui.label("Grown: %d%%" % int(q.look.age * 100), 22, Ui.DIM))
-				var c := VBoxContainer.new(); h.add_child(c); bars(c, Coats.BREEDS[q.look.breed].stats, q.skill); s.add_child(Ui.gap(14))
+				var c := VBoxContainer.new(); h.add_child(c); bars(c, Coats.kind(q.look).stats, q.skill); s.add_child(Ui.gap(14))
 		1: for k in OPEN: _info(s, Contest.KINDS[k].name, "", true); var r: Button = s.get_child(-1); r.add_child(Dots.new(S.medals.get(k, [0, 0, 0, 0, 0])))
 		2:
-			_info(s, "Rosettes", "%d of 75" % Game.rosettes(), true); _info(s, "Golds", str(Game.golds()), true); _info(s, "Ridden", "%.1f km" % (S.rode / 1000.0), true); _info(s, "Jumps", str(S.jumped), true); _info(s, "Days at Larkmead", str(S.day), true)
+			_info(s, "Rosettes", "%d of 75" % Game.rosettes(), true); _info(s, "Golds", str(Game.golds()), true); _info(s, "Ridden", "%.1f km" % (S.rode / 1000.0), true); _info(s, "Jumps", str(S.jumped), true); _info(s, "Golden horseshoes", "%d of %d" % [S.shoes.size(), Shoes.AT.size()], true); _info(s, "Days at Larkmead", str(S.day), true)
 			for k in OPEN: for l in 5: var b: float = S.best.get("%s%d" % [k, l], -1.0); if b >= 0.0: _info(s, "%s, %s" % [Contest.KINDS[k].name, Contest.LEVELS[l]], _best(k, b), true)
 	v.add_child(Ui.gap(8)); _b(v, "Back", back, 28)

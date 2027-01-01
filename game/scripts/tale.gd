@@ -37,11 +37,20 @@ func marks() -> Array:
 func spot(k: String) -> Vector3:
 	for q in w.places.spots: if q[0] == k: return q[1] + Vector3(0, 2.2, 0)
 	return Vector3.INF
+static func biscuit() -> Dictionary: var l := Horse.fresh(); l.merge({"breed": "cob", "coat": "palomino", "patch": 1, "patch_k": .42, "face": "Blaze", "socks": ["stocking", "stocking", "stocking", "stocking"], "mane": 1, "mane_len": 1.0, "seed": 12, "tack": Tack.bare()}, true); return l
 func begin() -> void:
 	practice()
+	if Game.S.jobs.get("lost", []).size(): _lost()
 	if Game.S.horses.is_empty():
-		var l := Horse.fresh(); l.merge({"breed": "cob", "coat": "palomino", "patch": 1, "patch_k": .42, "face": "Blaze", "socks": ["stocking", "stocking", "stocking", "stocking"], "mane": 1, "mane_len": 1.0, "seed": 12, "tack": Tack.bare()}, true); var b = Game.add_horse("Biscuit", l, 1.0); b.bond = 55.0; b.clean = 38.0; b.food = 45.0; b.skill = {"speed": 12.0, "stamina": 20.0, "jump": 12.0, "agility": 14.0, "manners": 40.0}; b.gear = {"pad": "b8505f", "trim": "f6ead6", "leather": "chestnut"}; Game.S.on = 0; life.bring(b)
+		var l := biscuit(); var b = Game.add_horse("Biscuit", l, 1.0); b.bond = 55.0; b.clean = 38.0; b.food = 45.0; b.skill = {"speed": 12.0, "stamina": 20.0, "jump": 12.0, "agility": 14.0, "manners": 40.0}; b.gear = {"pad": "b8505f", "trim": "f6ead6", "leather": "chestnut"}; Game.S.on = 0; life.bring(b)
 	if n == 0: await main.wait(2.0); main.hud.say_hint("{move} walk    {look} look round    {go} run", 9.0)
+## horses an old version forgot: she says again what they are called
+func _lost() -> void:
+	await main.wait(1.5); await main.talk.say("", ["An older version of the game lost your horses' names and looks. I am so sorry.", "Please name them again. Here are 1500 coins, to make up for it a little."]); Game.earn(1500)
+	while Game.S.jobs.lost.size():
+		var q: Dictionary = Game.by_id(int(Game.S.jobs.lost.pop_front())); if q.is_empty(): continue
+		main.menu.naming = q; main.menu.open("name"); while main.menu.is_open(): await get_tree().process_frame
+	Game.S.jobs.erase("lost"); Game.dirty = true; Game.save_game()
 ## a few poles in the arena at home, for whoever wants to try a jump
 func practice() -> void:
 	for q in [["rail", 34, 60, 0, .5], ["rail", 50, 72, 0, .65], ["planks", 34, 78, 0, .75], ["oxer", 50, 54, 0, .8], ["pole", 42, 66, 90, .16]]: var o := Hurdle.new(w, q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4], .5 if q[0] == "oxer" else 0.0, 3.4, fence.size() + 1, 0); o.set_meta("practice", true); main.add_child(o); fence.append(o); o.over.connect(func(s: Steed, clean: bool): if s == main.pl.steed and main.contest == null: life.train(s, "jump", .5 if clean else .2); Game.S.jumped += 1; get_tree().create_timer(6.0).timeout.connect(o.mend))
@@ -85,9 +94,12 @@ func meet(f: Folk) -> void:
 	if k == "hettie" and n in [4, 5]:
 		n = 5; await main.talk.say("Hettie", ["So you're the one! Your gran has talked about nothing else.", "They're all in here. Take your time. You don't choose a foal, really. One of them looks at you, and that's that."], f); main.menu.open("foals"); return
 	if k == "hettie":
-		var i: int = await main.talk.ask("Hettie", "Come to look, or to chat?", ["See the horses for sale", "Just a chat", "Goodbye"], f)
+		var i: int = await main.talk.ask("Hettie", "Come to look, or to chat?", ["See the horses for sale", "A foal from one of mine", "Just a chat", "Goodbye"], f)
 		if i == 0: main.menu.open("foals"); return
-		if i == 2: return
+		if i == 1:
+			if Game.S.jobs.has("due"): await main.talk.say("Hettie", ["One at a time! " + life.due_text() + ". Go home and get the straw ready."], f); return
+			else: main.menu.open("pair"); return
+		if i == 3: return
 	if k == "bramble":
 		if first: await main.talk.say("Mr Bramble", ["Welcome to Thistlewick. I am the steward: I ring the bell, I count the faults, and I am never wrong.", "Fifteen kinds of class, five levels each, from the village green to the World. Win a medal at one level and the next will have you."], f)
 		var i: int = await main.talk.ask("Mr Bramble", "What can I do for you?", ["See today's classes", "Any advice?", "Goodbye"], f)
@@ -96,6 +108,11 @@ func meet(f: Folk) -> void:
 	if k == "dev" and first: await main.talk.say("Dev", ["Morning! I'm Dev. If it creaks, leaks or falls over, it's mine."], f); return
 	if k == "cressida" and first: await main.talk.say("Cressida", ["Cressida Vane. You'll have seen the name on the winners' board. Several times."], f); return
 	var l: Array = CHAT[k]; var c: int = Game.S.jobs.get("chat_" + k, 0); Game.S.jobs["chat_" + k] = c + 1; await main.talk.say(f.name_, l[c % l.size()], f)
+func meet_dog() -> void:
+	life.dog.fuss(); await main.talk.say("", ["Black and white, one ear up, and a tail that won't stop. No collar, no name."]); await main.talk.say("Gran", ["Oh, that one! He walked in behind the hay lorry a week ago and has been guarding the porch ever since.", "I think he's been waiting for you. You'd better give him a name."]); main.menu.naming = {"dog": true, "name": ""}; main.menu.open("name")
+func dog_named() -> void: life.dog.dress(); life.dog.fuss(); life.dog.bark(2); main.hud.note("%s comes with you now" % Game.S.dog.name, "A collar and a coat of your choice: in the house")
+func born(q: Dictionary) -> void:
+	var s: Steed = life.herd[q.id]; await main.wait(2.6); await say("gran", ["Wake up, wake up! Come and see what's in the barn!", "All legs, and looking about as if it owns the place. Born an hour before the sun."]); Sound.play("nicker", Vector3.INF, -4.0); main.menu.naming = q; life.seen_ = s; main.menu.open("name"); step("sleep")
 func offer(l: Array, p: Vector3) -> void:
 	if n >= 5 and main.here == "stud": for f in life.foals: if f[1].front.distance_to(p) < 1.7: life.add(l, "use", "Look at this one", func(): main.menu.remember.foal = life.foals.find(f); main.menu.open("foals")); return
 	if uni and uni.position.distance_to(p) < 2.9 and trust > .5: life.add(l, "use", "Hold out your hand", _friend)

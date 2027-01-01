@@ -6,6 +6,9 @@ on:
       from:
         description: The older version to start from
         default: "0.2.0"
+      frames:
+        description: After how many pictures the game is closed (fewer = in the middle of the download)
+        default: "1500"
 permissions: {}
 jobs:
   windows:
@@ -14,7 +17,7 @@ jobs:
     steps:
       - name: Install the old one, let it update
         shell: pwsh
-        env: { FROM: "${{ inputs.from }}" }
+        env: { FROM: "${{ inputs.from }}", FRAMES: "${{ inputs.frames }}" }
         run: |
           $ProgressPreference = 'SilentlyContinue'; $home_ = 'https://github.com/TheFlash180/foalsong/releases'
           if ($env:FROM -notmatch '^\d+\.\d+\.\d+$') { "not a version"; exit 1 }
@@ -26,9 +29,11 @@ jobs:
           $d = "$env:LOCALAPPDATA\Programs\Foalsong"; $u = "$env:APPDATA\Godot\app_userdata\Foalsong\update"
           # as if the player had chosen "when I close the game"; the game then closes by itself after a while
           New-Item -ItemType Directory $u -Force | Out-Null; [IO.File]::WriteAllText("$u\chosen", $new)
-          $p = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--max-fps','30','--quit-after','1500' -PassThru
+          $p = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--max-fps','30','--quit-after',"$([int]$env:FRAMES)" -PassThru
           $t = Get-Date; while (-not $p.HasExited -and ((Get-Date) - $t).TotalSeconds -lt 300) { Start-Sleep 5; "open, fetched: $((Get-ChildItem $u -Filter 'Foalsong-*' | ForEach-Object { "$($_.Name) $([int]($_.Length / 1MB)) MB" }) -join ', ')" }
-          "closed $($p.HasExited)"; foreach ($i in 1..60) { if ((Version_) -eq $new) { break }; Start-Sleep 5 }
+          "closed $($p.HasExited)"; foreach ($i in 1..60) { if ((Version_) -eq $new) { break }; Start-Sleep 5
+            if ($i % 3 -eq 1) { "behind the scenes: $((Get-ChildItem $u | ForEach-Object { "$($_.Name) $($_.Length)" }) -join ', ') | $((Get-Process Foalsong* -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Id)" }) -join ', ')" } }
+          Get-ChildItem "$env:APPDATA\Godot\app_userdata\Foalsong\logs" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 2 | ForEach-Object { "== $($_.Name) $($_.Length)"; Get-Content $_ -TotalCount 25 }
           Start-Sleep 10; $v = Version_; "after the update: $v, seconds in all $([int]((Get-Date) - $t).TotalSeconds)"
           # does what was put in start, and does it say it is the new one?
           $q = Start-Process "$d\Foalsong.exe" -ArgumentList '--headless','--audio-driver','Dummy','--max-fps','30','--quit-after','300' -PassThru; $ok = $q.WaitForExit(90000) -and $q.ExitCode -eq 0; "the new one starts and closes: $ok"

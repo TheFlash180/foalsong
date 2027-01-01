@@ -95,7 +95,9 @@ func _input(e: InputEvent) -> void:
 	elif TABS.has(page) and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):
 		get_viewport().set_input_as_handled(); _tab(posmod(tab + (1 if e.is_action_pressed("tab_r") else -1), TABS[page].size()))
 	elif page == "foals" and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")): get_viewport().set_input_as_handled(); _turn(1 if e.is_action_pressed("tab_r") else -1)
-	elif page == "name" and e is InputEventKey and e.pressed and (e.unicode > 31 or e.keycode == KEY_BACKSPACE) and not e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]: get_viewport().set_input_as_handled(); _letter("" if e.keycode == KEY_BACKSPACE else String.chr(e.unicode))
+	elif page == "name" and e is InputEventKey and e.pressed and (e.unicode > 31 or e.keycode == KEY_BACKSPACE) and not e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+		get_viewport().set_input_as_handled(); _letter("" if e.keycode == KEY_BACKSPACE else String.chr(e.unicode))
+		if is_instance_valid(done_b): done_b.grab_focus()      # who types a name ends it with Enter: that must not add a letter
 	elif page == "map" and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):   # every place in turn
 		get_viewport().set_input_as_handled(); (body.get_child(0) as MapView).turn(1 if e.is_action_pressed("tab_r") else -1)
 	elif get_viewport().gui_get_focus_owner() == null and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up") or e.is_action_pressed("ui_accept")): _focus()
@@ -378,11 +380,12 @@ func _made() -> void: naming = {}; stack.clear(); page = ""; open("name")
 # --- a name, letter by letter or from the keyboard ---------------------------------------------
 var typed := ""
 var shown: Label
+var done_b: Button
 func _p_name() -> void:
 	var her := naming.is_empty(); if not has_meta("typing"): typed = Game.S.name if her else str(naming.get("name", "")); set_meta("typing", true)
 	var v := _col(110, _hh() * .14, 820); _head(v, "What is your name?" if her else "What is it called?"); shown = Ui.label(typed + "_", 64, Ui.GOLD, 1); v.add_child(shown); v.add_child(Ui.gap(18)); var g := GridContainer.new(); g.columns = 9; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); v.add_child(g)
 	for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ-": var b := Ui.button(c, func(): _letter(c if typed == "" or typed.ends_with(" ") or typed.ends_with("-") else c.to_lower()), 30); b.alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size = Vector2(78, 58); b.set_meta("n", n_); n_ += 1; g.add_child(b)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(Ui.gap(8)); v.add_child(h); _b(h, "Space", _letter.bind(" "), 28); _b(h, "Erase", _letter.bind(""), 28); _b(h, "Suggest one", _suggest, 28); var d := _b(h, "Done", _named, 34); d.add_theme_color_override("font_color", Ui.GOLD)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(Ui.gap(8)); v.add_child(h); _b(h, "Space", _letter.bind(" "), 28); _b(h, "Erase", _letter.bind(""), 28); _b(h, "Suggest one", _suggest, 28); var d := _b(h, "Done", _named, 34); d.add_theme_color_override("font_color", Ui.GOLD); done_b = d
 func _letter(c: String) -> void: typed = typed.left(-1) if c == "" else (typed + c).left(16); shown.text = typed + "_"; Sound.play("ui_move")
 func _suggest() -> void: typed = Words.GIRLS[randi() % Words.GIRLS.size()] if naming.is_empty() else (Words.DOGS if naming.get("dog", false) else Words.HORSES)[randi() % 10]; shown.text = typed + "_"; Sound.play("ui_move")
 func _named() -> void:

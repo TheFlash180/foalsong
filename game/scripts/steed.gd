@@ -58,7 +58,7 @@ func easy_() -> float: return minf(7.8 + stat.stamina * .22, top() - .5)
 ## the highest it can clear, metres
 func scope_() -> float: return .62 + stat.jump * .125 + (.25 if h.look.breed == "unicorn" else 0.0)
 func fwd() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
-func put(p: Vector3, y: float) -> void: position = p; position.y = w.level(p.x, p.z); gy = position.y; yaw = y; rotation.y = y; speed = 0.0; air = false; vy = 0.0; stop_t = 0.0; acc = Vector2.ZERO
+func put(p: Vector3, y: float) -> void: position = p; position.y = w.level(p.x, p.z); gy = position.y; yaw = y; rotation.y = y; speed = 0.0; air = false; vy = 0.0; stop_t = 0.0; acc = Vector2.ZERO; coil = 0.0; back_t = 0.0; spin_t = 0.0; flat_ = 0.0; side = 0.0; over = null      # nothing it had begun goes on in the new place
 
 ## dir: where to, on the flat, its length how much. go: canter and gallop. slow: hold back
 func drive(dt: float, dir: Vector2, go := 0.0, slow := 0.0) -> void:

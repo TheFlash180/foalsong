@@ -24,7 +24,9 @@ func _ready() -> void:
 	for i in 4: await L.sleep(); await w(.1)
 	await w(4.0); ok(Game.S.horses.size() == s0 + 1, "born"); var c: Dictionary = Game.S.horses[-1]; print("     ", Coats.kind(c.look).name, ", ", c.look.coat, ", ", Coats.kind(c.look).stats); t = 0.0
 	while m.menu.page != "name" and t < 20.0: await w(.2); t += .2
-	ok(m.menu.page == "name" and m.menu.naming == c, "asks for its name"); m.menu.typed = "Dewdrop"; m.menu._named(); await w(.4); ok(c.name == "Dewdrop" and L.herd[c.id].get_meta("stall").plate.text == "Dewdrop", "on the stall door"); var js: Variant = JSON.parse_string(JSON.stringify(Game.S)); var sv: Dictionary = Game.whole(js, Game.FRESH); ok(sv.shoes.size() == 24 and sv.dog.name == "Pip" and sv.horses[-1].look.cross == c.look.cross, "saves")
+	ok(m.menu.page == "name" and m.menu.naming == c, "asks for its name"); m.menu.typed = ""
+	for q in "Dewdrop": var e := InputEventKey.new(); e.unicode = q.unicode_at(0); e.keycode = OS.find_keycode_from_string(q.to_upper()); e.pressed = true; get_viewport().push_input(e); await w(.05)
+	var en := InputEventKey.new(); en.keycode = KEY_ENTER; en.physical_keycode = KEY_ENTER; en.pressed = true; get_viewport().push_input(en); await w(.05); en = en.duplicate(); en.pressed = false; get_viewport().push_input(en); await w(.4); ok(m.menu.page != "name", "typed on the keyboard, ended with Enter"); ok(c.name == "Dewdrop" and L.herd[c.id].get_meta("stall").plate.text == "Dewdrop", "on the stall door"); var js: Variant = JSON.parse_string(JSON.stringify(Game.S)); var sv: Dictionary = Game.whole(js, Game.FRESH); ok(sv.shoes.size() == 24 and sv.dog.name == "Pip" and sv.horses[-1].look.cross == c.look.cross, "saves")
 	_saves()
 	var r := RandomNumberGenerator.new(); r.seed = 4; for i in 60: var l := Coats.child(r, Horse.random(r), Horse.random(r)); var q := Coats.child(r, l, Horse.random(r)); if Coats.kind(q).stats.size() != 5 or not Coats.COATS.has(q.coat): ok(false, "odd foal " + str(q))
 	# the showground

@@ -1,3 +1,13 @@
+**Foalsong 0.4.6**
+
+- **Riding past posts and door frames:** the horse steps round them instead of standing still with its nose against them, in the barn most of all.
+- **Eyebrows** are drawn hair by hair and follow the shape of the face.
+- **Brown eyes are brown** and ice blue eyes are blue. They were red and mint green.
+- **Hair:** dark hair is no longer blue under the open sky, and curly hair lost the black bars round its edge.
+- **Trees** far away look natural instead of the same on both sides, and leaves no longer turn white against a low sun.
+- **Races:** the starting gate is higher, so its beam no longer hides the course at "Go!".
+- **Breeches** look smooth from a distance.
+
 **Foalsong 0.4.5**
 
 - **Riding is new:** push the left stick any way you like and the horse goes that way, to the side or straight towards you. The camera stays calm instead of swinging round behind, so the horse no longer runs in circles. Right trigger to go faster, as before.

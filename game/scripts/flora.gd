@@ -133,6 +133,7 @@ func _cross(i: int, mat: Material) -> ArrayMesh:
 func span_of(i: int) -> float: return maxf(KINDS[i].h * 1.14, KINDS[i].get("r", KINDS[i].h * .3) * 2.6)
 func cards(i: int, a := "leaves", flat := false) -> ShaderMaterial:
 	var K: Dictionary = KINDS[i]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaves.gdshader"); m.set_shader_parameter("card_a", load("res://assets/tex/%s_a.webp" % a)); if not flat: m.set_shader_parameter("card_n", load("res://assets/tex/%s_n.webp" % a))
+	m.set_shader_parameter("flat_card", 1.0 if flat else 0.0)
 	m.set_shader_parameter("height", K.h); m.set_shader_parameter("warm", K.get("warm", Color(.72, .95, .62))); m.set_shader_parameter("cool", K.get("cool", Color(.55, .82, .62))); m.set_shader_parameter("height_map", w.height_tex if w else null); return m
 func bark(i: int) -> ShaderMaterial: var pale := i in [2, 7, 4]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/bark.gdshader"); m.set_shader_parameter("height", KINDS[i].h); m.set_shader_parameter("bark_a", load("res://assets/tex/bark%s_a.jpg" % ("_pale" if pale else ""))); m.set_shader_parameter("bark_n", load("res://assets/tex/bark%s_n.jpg" % ("_pale" if pale else ""))); return m
 func tree_mesh(i: int, lod: int) -> ArrayMesh:

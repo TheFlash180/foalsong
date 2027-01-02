@@ -104,17 +104,30 @@ func _move(dt: float, dir: Vector2, go: float, slow: float) -> void:
 	if coil > 0.0: coil -= dt; if coil <= 0.0: _go()
 	position = x; _ground(dt)
 
+var slip := 0.0
+var way_ := 0.0
+var way_t := 0.0
+## to which side it fits past what it stands against: the near one if it can. It does not change its mind for a moment
+func _room(x: Vector3, f: Vector3, s: float, near: float) -> float:
+	if w.clock < way_t and way_ != 0.0: return way_
+	way_ = near; way_t = w.clock + .8
+	for sg in [near, -near]:
+		var free := true; for q in [[1.15, .34], [-.62, .38]]: var c: Vector3 = x + f * (q[0] + .1) * s + Vector3(-f.z, 0, f.x) * sg * .95; c.y = position.y; if w.solids.push(c, q[1] * s, 1.7).z > 0.0: free = false
+		if free: way_ = sg; break
+	return way_
 ## walls, water, the edge of the world, other horses
 func _hold(x: Vector3, dt: float) -> Vector3:
-	var s := size(); var f := fwd(); var lift := 1.15 if air else 0.0
+	var s := size(); var f := fwd(); var lift := 1.15 if air else 0.0; var aside := 0.0; x += Vector3(-f.z, 0, f.x) * slip * dt
 	for q in ([[.95, .36], [-.62, .40]] if h.look.age > .5 else [[.5, .3], [-.35, .3]]):
 		var c: Vector3 = x + f * q[0] * s; c.y = position.y + lift; var r := w.solids.push(c, q[1] * s, 1.7)
 		if r.z > 0.0:
 			var o := Vector3(r.x - c.x, 0, r.y - c.z); x += o; var into := -o.normalized().dot(f) * signf(speed + .001)
 			if into > .5 and q[0] > 0.0 and speed > 2.4 and not air and stop_t <= 0.0 and coil <= 0.0: _balk()
 			if into > .35 and not air: speed = move_toward(speed, speed * (1.0 - into * .6), absf(speed) * dt * 9.0 + dt)
+			if into > .35 and into < .996 and q[0] > 0.0 and speed > .05 and speed < 2.0 and not air and stop_t <= 0.0: aside = _room(x, f, s, signf(o.x * -f.z + o.z * f.x)) * .9      # past a post or a door frame: it steps to the side
 			if into > .35 and into < .995 and q[0] > 0.0 and speed > .2 and not air and stop_t <= 0.0: yaw -= clampf((o.x * -f.z + o.z * f.x) * 40.0, -1.0, 1.0) * dt * 1.6      # round a tree, not into it
 			elif q[0] > 0.0 and absf(speed) > .5: yaw += clampf(o.x * -f.z + o.z * f.x, -.1, .1) * -.9      # slides along
+	slip = lerpf(slip, aside, 1.0 - exp(-dt * (6.0 if aside != 0.0 else 9.0)))
 	# it has eyes of its own: a tree or a post ahead is gone round, if nobody is steering hard
 	if speed > 3.0 and not air and h.look.age > .5 and absf(flat_) < 1.0 and Hurdle.ahead(self, 13.0) == null:
 		for k in [.35, .7]:

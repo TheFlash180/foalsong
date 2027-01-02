@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy0kwj0msmd4l"
-path.s3tc="res://.godot/imported/brows.webp-b421ad9bbc7d02dd30e7b356d5bc9bf8.s3tc.ctex"
+uid="uid://drswijs1i86k0"
+path.s3tc="res://.godot/imported/brow.webp-63356e224737f3ba30c9dfde4523905d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/rider/brows.webp"
-dest_files=["res://.godot/imported/brows.webp-b421ad9bbc7d02dd30e7b356d5bc9bf8.s3tc.ctex"]
+source_file="res://assets/rider/brow.webp"
+dest_files=["res://.godot/imported/brow.webp-63356e224737f3ba30c9dfde4523905d.s3tc.ctex"]
 
 [params]
 

@@ -24,6 +24,7 @@ void fragment() {
 	else if (kind == 6) a = mix(dye, dye2, smoothstep(.055, .045, abs(r.x + (r.y - .32) * .7)));
 	vec3 c = mix(t, t * a * 1.55, dyed); vec4 p = texture(pattern, r.xy * 6.0 + r.zz * 5.0); float near = smoothstep(4.0, .7, length(VERTEX));
 	c *= 1.0 + (p.a - .5) * .22 * near * (1.0 - leather); c = mix(c, vec3(.20, .14, .09) * (.7 + p.g), dirt * smoothstep(.45, .8, p.g + smoothstep(.2, -.8, r.y) * .35)); ALBEDO = c;
-	if (has_n > .5) { NORMAL_MAP = texture(nrm, UV).rgb; NORMAL_MAP_DEPTH = .9; }
+	// a fine knit is not seen from over there, and would flicker
+	if (has_n > .5) { NORMAL_MAP = texture(nrm, UV).rgb; NORMAL_MAP_DEPTH = mix(.9, .2, smoothstep(1.6, 4.5, length(VERTEX))); }
 	float v = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0); ROUGHNESS = mix(.86, .34 + (p.g - .5) * .2, leather); SPECULAR = mix(.2, .5, leather); ALBEDO += c * pow(v, 3.0) * .35 * (1.0 - leather);
 }

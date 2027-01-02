@@ -492,9 +492,9 @@ func _race(hedges: bool) -> void:
 		rivals.append({"s": o, "off": -9.0 + ln * 2.35, "name": NAMES[(q + level * 3) % 10], "mem": {"lap": 0, "s": -1.0}, "d": 0.0, "v": pace_() * (1.0 + (q - n * .5) * .012 + r.randf_range(-.012, .012)), "kick": r.randf_range(.72, .9), "want": -8.0 + (q % 4) * 2.3})
 	if hedges:
 		var c: int = [3, 4, 5, 7, 9][level]; var gap := (far_ - 190.0) / c; for q in c: var d := start_d + 110.0 + q * gap; var p := oval(d, 0.0); var p2 := oval(d + 1.0, 0.0); var o := Hurdle.new(w, "hedge", p, look(p, p2), [.55, .7, .85, 1.0, 1.1][level], .9, 23.6, 4, 0); add_child(o); o.over.connect(func(q2: Steed, clean: bool): if q2 == s and not clean: s.speed *= .6; note("Through the top of it", 1.0); ctl.rumble(.4, .7, .25); main.cam.shake = .6)
-	# the gates they start from
-	var m := Make.new(); for q in n + 2: var p := oval(start_d - .6, -10.2 + q * 2.35); var o := w.places.at(p.x, p.y); m.box(o + Vector3(0, 1.2, 0), Vector3(.12, 2.4, .12), Make.PAINT, Color(.16, .32, .24))
-	var e0 := oval(start_d - .6, -10.2); var e1 := oval(start_d - .6, -10.2 + (n + 1) * 2.35); m.beam(w.places.at(e0.x, e0.y, 2.45), w.places.at(e1.x, e1.y, 2.45), .3, .3, Make.PAINT, Places.WHITE); m.done(self)
+	# the gates they start from. High: the eye is behind the horse, and looks under it
+	var m := Make.new(); for q in n + 2: var p := oval(start_d - .6, -10.2 + q * 2.35); var o := w.places.at(p.x, p.y); m.box(o + Vector3(0, 2.2, 0), Vector3(.12, 4.4, .12), Make.PAINT, Color(.16, .32, .24))
+	var e0 := oval(start_d - .6, -10.2); var e1 := oval(start_d - .6, -10.2 + (n + 1) * 2.35); m.beam(w.places.at(e0.x, e0.y, 4.4), w.places.at(e1.x, e1.y, 4.4), .24, .3, Make.PAINT, Places.WHITE); m.done(self)
 	steps.append({"t": "run", "far": far_, "at": oval(85.0, 0.0), "up": 4.0})
 func pace_() -> float: return [9.0, 9.5, 9.85, 10.25, 10.45][level] * (.95 if kind == "chase" else 1.0) * (1.0 if far_ < 1100.0 else .985)
 static func jockey(q: int) -> Dictionary: var l := Person.fresh(); var c: Color = Places.GAY[(q * 2) % 5]; l.merge({"skin": ["fair", "natural", "bronze", "deep", "east"][q % 5], "top": "shirt", "top_kind": 2 + q % 5, "top_col": c.to_html(false), "top_col2": Places.GAY[(q * 2 + 1) % 5].to_html(false), "bottom": "breeches", "bottom_col": "f4f1ea", "boots": "tallboots", "boots_col": "17120f", "hat": "helmet", "hat_col": c.darkened(.2).to_html(false), "hair": ["braid", "short", "ponytail"][q % 3]}, true); return l

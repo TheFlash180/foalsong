@@ -111,7 +111,7 @@ func setup(l: Dictionary) -> void:
 var lift := 0.0
 
 func wearing() -> Array:
-	var w := ["eyes", "lashes", "brows", "teeth"]
+	var w := ["eyes", "lashes", "teeth"]
 	if look.hair != "none": w.append(look.hair)
 	w.append(look.top); if look.top != "dungarees": w.append(look.bottom)
 	w.append(look.boots); if look.gloves: w.append("gloves")
@@ -154,7 +154,7 @@ func _mat(n: String, sh: String) -> ShaderMaterial:
 	if parts.has(n): parts[n].material_override = mats[n]
 	return mats[n]
 
-## a second, soft layer on hair and brows for the one that is looked at closely: hers
+## a second, soft layer on hair for the one that is looked at closely: hers
 var close := false
 func _soft(n: String) -> void:
 	if not parts.has(n) or not mats.has(n): return
@@ -167,14 +167,13 @@ func paint() -> void:
 	var pat := Horse.tex("pattern.png")
 	for n in ["skin", "head"]:
 		var m := _mat(n, "res://shaders/skin.gdshader"); m.set_shader_parameter("tex", tex("skin_" + look.skin)); m.set_shader_parameter("pattern", pat); m.set_shader_parameter("tone", Color(1, 1, 1) * float(look.tone)); m.set_shader_parameter("makeup", tex("makeup")); m.set_shader_parameter("lid_col", Color(look.get("lid", "8a6a9a"))); for k in ["blush", "freckles", "lips", "lids"]: m.set_shader_parameter(k, look.get(k, 0.0))
-		m.set_shader_parameter("lip_col", Color(look.lip))
+		m.set_shader_parameter("lip_col", Color(look.lip)); m.set_shader_parameter("brow", tex("brow")); m.set_shader_parameter("brow_col", Color(look.brow) if look.brow != "" else Color(look.hair_col).darkened(.35))
 	var hc := Color(look.hair_col)
 	if parts.has(look.hair): var m := _mat(look.hair, "res://shaders/curls.gdshader" if look.hair == "afro" else "res://shaders/locks.gdshader"); m.set_shader_parameter("tex", tex("hair_" + look.hair)); m.set_shader_parameter("dye", hc); m.set_shader_parameter("ends", Color(look.ends) if look.ends != "" else hc); m.set_shader_parameter("ends_k", 1.0 if look.ends != "" else 0.0); m.set_shader_parameter("hat", 0.0 if look.hat == "none" else 1.0)
-	var b := _mat("brows", "res://shaders/locks.gdshader"); b.set_shader_parameter("tex", tex("brows")); b.set_shader_parameter("dye", Color(look.brow) if look.brow != "" else hc.darkened(.35)); b.set_shader_parameter("hat", 0.0)
 	var la := _mat("lashes", "res://shaders/locks.gdshader"); la.set_shader_parameter("tex", tex("lashes")); la.set_shader_parameter("dye", Color(.03, .02, .02)); la.set_shader_parameter("hat", 0.0)
 	var e := StandardMaterial3D.new(); e.albedo_texture = tex("eye_" + look.eye); e.roughness = .08; e.metallic_specular = .5; e.albedo_color = Color(.92, .9, .9); parts["eyes"].material_override = e; parts["eyes"].cast_shadow = 0
 	var t := StandardMaterial3D.new(); t.albedo_texture = tex("teeth"); t.roughness = .3; parts["teeth"].material_override = t; parts["teeth"].cast_shadow = 0
-	for n in [look.hair, "brows", "lashes"]: _soft(n)
+	for n in [look.hair, "lashes"]: _soft(n)
 	_wear(look.top, look.top_col, look.top_col2, look.top_kind, 0.0)
 	if parts.has(look.bottom): _wear(look.bottom, look.bottom_col, look.bottom_col, 0, 0.0)
 	# breeches and jeans go inside tall boots

@@ -139,7 +139,7 @@ if __name__=='__main__':
         if s: tex(d+'/'+s,'wear_'+n,1024,'RGB',grey(.62) if dye else None)
         if nm: tex(d+'/'+nm,'wear_'+n+'_n',1024)
     garment('lashes','lashes','eyelashes02'); tex(M+'makehuman_system_assets_cc0/eyelashes/eyelashes02/eyelashes02.png','lashes',256,'RGBA')
-    garment('brows','brows','eyebrow006'); tex(M+'makehuman_system_assets_cc0/eyebrows/eyebrow006/eyebrow006.png','brows',512,'RGBA',grey(.5)); garment('teeth','teeth','teeth_base'); tex(M+'makehuman_system_assets_cc0/teeth/teeth_base/teeth.png','teeth',512)
+    garment('brows','brows','eyebrow006'); garment('teeth','teeth','teeth_base'); tex(M+'makehuman_system_assets_cc0/teeth/teeth_base/teeth.png','teeth',512)
     lidless=lambda pos,f,vt:(lambda T:[q for q in f if np.mean([T[min(255,int((1-vt[a[1]][1])*256)%256),min(255,int(vt[a[1]][0]*256)%256),3] for a in q])>128])(np.asarray(Image.open(M+'makehuman_system_assets_cc0/eyes/materials/brown_eye.png').convert('RGBA').resize((256,256))))
     garment('eyes','eyes','high-poly',{},lidless)
     # the show jacket: a trouser suit without its trousers

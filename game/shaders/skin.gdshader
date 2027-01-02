@@ -6,6 +6,8 @@ uniform vec3 tone : source_color = vec3(1.0);
 uniform float blush = .25;
 uniform float freckles = 0.0;
 uniform sampler2D makeup : filter_linear_mipmap, repeat_disable;      // where it goes: tools/make_makeup.py
+uniform sampler2D brow : filter_linear_mipmap, repeat_disable;        // one eyebrow: tools/make_brows.py
+uniform vec3 brow_col : source_color = vec3(.10, .06, .03);
 uniform float lips = 0.0;
 uniform float lids = 0.0;
 uniform vec3 lid_col : source_color = vec3(.5, .4, .6);
@@ -23,6 +25,8 @@ void fragment() {
 	float fr = smoothstep(.45, .8, p.b) * smoothstep(1.0, .45, length((f - vec2(.5, .36)) * vec2(2.3, 4.6))) * in_; c = mix(c, c * vec3(.72, .52, .42), fr * freckles);
 	c = mix(c, lid_col * (.35 + .5 * fine), m.g * lids * .75);
 	float lp = m.r * lips; c = mix(c, lip_col * (.25 + .72 * fine), lp * .92);
+	vec2 b = vec2((abs(529.5 - UV.y * 1024.0) - 11.0) / 60.0, (UV.x * 1024.0 - 828.0) / 32.0); float bl = clamp(log2(max(length(vec2(dFdx(UV.y), dFdy(UV.y))), length(vec2(dFdx(UV.x), dFdy(UV.x)))) * 16384.0), 0.0, 6.0);
+	if (b.x > 0.0 && b.x < 1.0 && b.y > 0.0 && b.y < 1.0) { vec2 h = textureLod(brow, b, bl).rg; c = mix(c, brow_col * (.36 + h.y * .9), h.x * .93); }
 	ALBEDO = c; ROUGHNESS = mix(mix(.50, .40, m.r), .27, lp) + (p.a - .5) * .1; SPECULAR = .42; float v = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	NORMAL = normalize(NORMAL + (TANGENT * (p.a - .5) + BINORMAL * (p.g - .5)) * .10 * near);
 	SSS_STRENGTH = .0; BACKLIGHT = vec3(.20, .05, .03) * c; ALBEDO += c * vec3(.35, .12, .08) * pow(v, 2.5) * .5;

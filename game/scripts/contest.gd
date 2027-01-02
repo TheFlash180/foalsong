@@ -515,6 +515,8 @@ func _placing() -> void: place_ = 1; for q in rivals: if q.d > dist or q.d >= fa
 # --- a robot that rides every class (tests, films) ----------------------------------------------------
 var slow_t := 0.0
 var back_ := 0.0
+var round_t := 0.0
+var round_s := 1.0
 func drive_bot(dt: float) -> void:
 	var f := ctl.fake; if i >= steps.size(): f.move = Vector2.ZERO; return
 	var st: Dictionary = steps[i]; var p := Vector2(s.position.x, s.position.z); var to: Vector2 = st.get("at", p); var go := .5; var slow := 0.0; var mag := 1.0
@@ -560,6 +562,7 @@ func drive_bot(dt: float) -> void:
 			if h and not s.air: var half := s.speed * sqrt(2.0 * clampf(h.tall - .16, .34, s.scope_() - .16) / Steed.PULL) + s.speed * .1; if h.dist(s) + h.deep * .5 <= half + .2: f["jump!"] = true
 	if s.speed < .5 and mag > .4 and not s.air: slow_t += dt
 	else: slow_t = maxf(0.0, slow_t - dt * 2.0)
-	if slow_t > 1.6: slow_t = 0.0; back_ = 1.6
+	if slow_t > 1.6: slow_t = 0.0; back_ = 1.6; round_t = 1.6; round_s = -round_s
 	if back_ > 0.0: back_ -= dt; f.move = Vector2(signf(sin(time * .7)), 1).rotated(0); f.slow = 1.0; f.go = 0.0; f.erase("jump!"); return
+	if round_t > 0.0: round_t -= dt; if to.distance_to(p) > 1.0: to = p + (to - p).normalized().orthogonal() * 9.0 * round_s; go = minf(go, .2)      # past the end of whatever stood there, not straight back at it
 	var me2 := p if not K.get("foal", false) else Vector2(pl.position.x, pl.position.z); var d2 := to - me2; var want := d2.normalized() * mag if d2.length() > .3 else Vector2.ZERO; f.move = want.rotated(main.cam.yaw); f.go = go if mag > 0.0 else 0.0; f.slow = slow; if K.get("foal", false): f.go = .3 if st.t == "path" and gaits[mini(st.get("k", 0) + 1, gaits.size() - 1)] == 2 else 0.0

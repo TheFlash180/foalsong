@@ -30,7 +30,7 @@ func _draw() -> void:
 	# the words, in two columns, each with a line to its button
 	var l := []; var rt := []
 	for k in [104, 9, 4]: l.append([at[k], ctl.pad_name(k), does(k)])
-	l.append([at.L, ctl.name_of("move"), "Walk, steer"])
+	l.append([at.L, ctl.name_of("move"), "Go that way"])
 	if does(7) != "": l.append([at.L, ctl.pad_name(7) + (" press" if ctl.kind != "ps" else ""), does(7)])
 	for q in [[11, 0, -1], [13, -1, 0], [14, 1, 0], [12, 0, 1]]: if does(q[0]) != "": l.append([d0 + Vector2(q[1], q[2]) * u * 2.0, ctl.pad_name(q[0]), does(q[0])])
 	for k in [105, 10, 6, 3, 1, 2, 0]: rt.append([at[k], ctl.pad_name(k), does(k)])

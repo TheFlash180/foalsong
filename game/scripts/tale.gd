@@ -64,7 +64,7 @@ func step(what: String, x: Variant = null) -> void:
 			if n == 2 and b: n = 3; await say("gran", ["Lovely. He's yours to ride whenever you like, until you have one of your own. Which is what I wanted to talk about…", "Off you go, get on. Try him round the yard and over the poles in the arena."])
 			elif n == 6 and mine: n = 7; await say("gran", ["Look at that. {foal} already knows who brings the food.", "Water, feed, a brush, clean straw, and a bit of a walk on the rope. Do that every day and you'll have a friend for life. Now off to bed with you."])
 		"ride":
-			if hint_ride == 0: hint_ride = 1; main.hud.say_hint("{move} steer    {go} canter, all the way for a gallop    {slow} slower    {jump} jump", 14.0); main.hud.say_hint("{alt} pat    {trick} show off    {mount} get off", 8.0)
+			if hint_ride == 0: hint_ride = 1; main.hud.say_hint("{move} ride that way    {go} canter, all the way for a gallop    {slow} slower    {jump} jump", 14.0); main.hud.say_hint("{alt} pat    {trick} show off    {mount} get off", 8.0)
 			if n == 3 and b: n = 4; await main.wait(1.2); await say("gran", ["Now ride over to Willowmere and see Hettie. She has foals this spring, and I've had a word with her.", "One of them is for you. Follow the gold mark, or look at the map if you want to be there quickly."]); main.hud.say_hint("{map} map: go anywhere you know", 9.0)
 			if n == 11 and mine: n = 12; await main.wait(2.0); await say("gran", ["Oh, love. I'm not crying, it's the hay.", "Your first ride on a horse you raised yourself. Now go and show the whole country."])
 		"sleep":

@@ -1,3 +1,13 @@
+**Foalsong 0.4.5**
+
+- **Riding is new:** push the left stick any way you like and the horse goes that way, to the side or straight towards you. The camera stays calm instead of swinging round behind, so the horse no longer runs in circles. Right trigger to go faster, as before.
+- **The horse turns quicker,** and sits back and slows down for a sharp turn in a gallop. With "How sharply the horse turns" set high it could even turn the wrong way.
+- **Lap of honour:** leaving it from the pause menu no longer leaves you frozen.
+- **Foals:** a foal on its way keeps its stall. With a full barn it could never be born.
+- **Feed you put down** goes back on the shelf. It used to be lost.
+- **The story** counts a National or World medal you won earlier.
+- **Also fixed:** the flag stayed in her hand after leaving a flag race, B leaves a question, Enter finishes a name typed on the keyboard, and a save that could not be written is tried again.
+
 **Foalsong 0.4.4**
 
 - **In a class you can see what comes next:** the camera sits a little higher, so a fence, a pole or a flag is no longer hidden behind the rider.

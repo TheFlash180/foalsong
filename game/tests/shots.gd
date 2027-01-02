@@ -46,6 +46,9 @@ func _ready() -> void:
 				if pl.mode == "ride": pl.get_off(); await w(1.3)
 				h.put(P.at(-2, 20), PI * .2); pl.put(P.at(-3.2, 20.6), 0); L.ride(h); var k := [.05, .18, .42, .62, .78, .97][["mount", "mount2", "mount3", "mount4", "mount5", "mount6"].find(s)] as float; while pl.mode == "up" and (pl.t < .3 or pl.who.anim.climb < k): await get_tree().process_frame
 				m.cam.yaw = PI * .2 - 1.9; m.cam.pitch = -.08; m.cam.zoom = .62; m.cam.dist = 2.8; m.cam.idle = 0.0; pl.set_process(false); await w(.25); await pic(s); pl.set_process(true); m.cam.zoom = 1.0; await w(1.6)
+			"turn", "turn2", "turn3":
+				# a gallop, then the stick to the side or back: just after, and when it is round
+				L.tack_up(h); h.put(P.at(-60, 150), -PI * .5 - .5); pl.sit(h); m.cam.snap(); m.ctl.pad = true; m.ctl.fake = {"move": Vector2(0, -1), "go": .9}; await w(3.0); m.ctl.fake.move = Vector2(1, 0) if s == "turn" else Vector2(0, 1); await w({"turn": .7, "turn2": .8, "turn3": 2.2}[s]); await pic(s); m.ctl.fake.clear()
 			"ride", "gallop", "canter": L.tack_up(h); h.put(P.at(-60, 150), -PI * .5 - .5); pl.sit(h); m.cam.snap(); m.ctl.fake = {"move": Vector2(0, -1), "go": 1.0 if s == "gallop" else .4 if s == "canter" else 0.0}; await w(3.4); await pic(s); m.ctl.fake = {}
 			"foals": pl.put(P.at(280, 331), 0); m.here = "stud"; L.make_foals(); m.menu.remember.foal = int(Game.opt("foal", "2")); m.menu.open("foals"); await w(1.4); await pic(s); m.menu.close()
 			"hair0", "hair1", "hair2", "hair3", "hair4", "hair5", "hair6", "hair7", "hair8":

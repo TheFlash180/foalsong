@@ -22,6 +22,7 @@ var spent := false
 var stat := {"speed": 7.0, "jump": 7.0, "agility": 7.0, "stamina": 7.0, "manners": 7.0}
 var acc := Vector2.ZERO
 var flat_ := 0.0                   # turning rate
+var keen := 1.0                    # how quickly it comes round: hers is quicker than the others
 var side := 0.0
 var stop_t := 0.0                  # refusing
 var rear_t := 0.0
@@ -81,17 +82,17 @@ func _move(dt: float, dir: Vector2, go: float, slow: float) -> void:
 	var want := want_speed(m, go, slow)
 	if slow > .15 and was < .4 and go < .1: want = -1.25 * slow if m < .35 or dir.normalized().dot(Vector2(f.x, f.z)) < -.3 else want
 	# heading
-	var rate := 0.0
+	var rate := 0.0; var hard_ := 0.0
 	if m > .12 and want >= 0.0:
-		var d := wrapf(atan2(-dir.x, -dir.y) - yaw, -PI, PI); var grip = (6.3 + stat.agility * .50) * (1.0 + slow * .5); var most := minf(2.7, grip / maxf(absf(speed), 1.2)); rate = clampf(d * 4.2, -most, most)
+		var d := wrapf(atan2(-dir.x, -dir.y) - yaw, -PI, PI); var grip = (6.3 + stat.agility * .50) * (1.0 + slow * .5); var most := minf(2.7 * clampf(keen, .6, 1.4), grip * keen / maxf(absf(speed), 1.2)); rate = clampf(d * 4.2, -most, most); hard_ = clampf((absf(d) - 1.0) / 1.2, 0, 1) if keen > 1.0 else 0.0
 		if absf(d) > 1.2: want *= lerpf(1.0, .35, clampf((absf(d) - 1.2) / 1.4, 0, 1)); if absf(d) > 2.2 and speed < 1.0: want = minf(want, .5)
 	elif want < 0.0 and m > .12: rate = clampf(dir.x * cos(yaw) - dir.y * sin(yaw), -1, 1) * -.7
-	flat_ = lerpf(flat_, rate, 1.0 - exp(-dt * (7.0 if absf(speed) < 5.0 else 5.0)))
+	flat_ = lerpf(flat_, rate, 1.0 - exp(-dt * (7.0 if absf(speed) < 5.0 else 5.0) * maxf(1.0, minf(keen, 1.4))))
 	if spin_t > 0.0: spin_t -= dt; flat_ = 5.2 * signf(spin_t) if spin_t > 0.0 else flat_; want = 0.0
 	yaw = wrapf(yaw + flat_ * dt, -PI, PI); f = fwd()
 	# pace
 	if wet > .25: want = minf(want, lerpf(7.5, 2.2, clampf(wet - .25, 0, 1)))
-	var up = (2.6 + stat.speed * .16) * (1.0 if want < 7.5 else .82); var dn := 4.0 + slow * 5.5 + (3.0 if want < 1.0 else 0.0); if stop_t > 0.0: dn = 16.0
+	var up = (2.6 + stat.speed * .16) * (1.0 if want < 7.5 else .82); var dn := 4.0 + slow * 5.5 + (3.0 if want < 1.0 else 0.0); dn += hard_ * 5.0; if stop_t > 0.0: dn = 16.0      # it sits down and comes round
 	if slope.y > .05: want *= 1.0 - clampf(slope.y * .55, 0, .4)
 	speed = move_toward(speed, want, (up if want > speed else dn) * dt)
 	# breath

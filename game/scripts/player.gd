@@ -37,10 +37,10 @@ func _process(dt: float) -> void:
 		"down": _down(dt)
 		"ride":
 			go = ctl.strength("go") if free else 0.0; var slow := ctl.strength("slow") if free else 0.0
-			# with the trigger alone the horse simply goes on, straight ahead
+			# the horse goes wherever the stick points, as seen in the picture. With the trigger alone it simply goes on, straight ahead
 			if go > .1 and dir.length() < .15: var f := steed.fwd(); dir = Vector2(f.x, f.z) * .7
 			elif slow > .2 and ctl.move().y > .4 and steed.speed < .5: dir = Vector2(ctl.move().x, 0).rotated(-steed.yaw)
-			elif dir.length() > .15 and Game.set_.steer != 1.0: var k: float = Game.set_.steer; var a := wrapf(atan2(-dir.x, -dir.y) - steed.yaw, -PI, PI) * k; dir = Vector2(-sin(steed.yaw + a), -cos(steed.yaw + a)) * dir.length()
+			steed.keen = 1.4 * float(Game.set_.steer)
 			steed.drive(dt, dir, go, slow); position = steed.position; yaw = steed.yaw
 			if free:
 				if ctl.hit("jump"): steed.leap()

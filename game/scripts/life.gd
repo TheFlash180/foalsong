@@ -22,14 +22,16 @@ func sires() -> Array:
 	var o := []; var i := 0
 	for b in ["larkmead", "thoroughbred", "desert", "thistle", "golden", "baroque", "shire", "spotted", "stock", "cob"]: var r := RandomNumberGenerator.new(); r.seed = 400 + i; o.append({"id": 0, "name": ["Captain", "Quicksilver", "Sirocco", "Bramley", "Midas", "Maestro", "Bosun", "Domino", "Ranger", "Patch"][i], "look": Horse.random(r, b), "skill": {}}); i += 1
 	return o
+## a stall for one more? A foal on the way has its stall already
+func room() -> bool: return Game.S.horses.size() + (1 if Game.S.jobs.has("due") else 0) < 10
 func expect(a: Dictionary, b: Dictionary, price: int) -> void:
-	if Game.S.jobs.has("due") or Game.S.horses.size() >= 10 or not Game.pay(price): return
+	if Game.S.jobs.has("due") or not room() or not Game.pay(price): return
 	var r := RandomNumberGenerator.new(); r.randomize(); var k := {}; for q in a.skill: k[q] = snappedf((a.skill[q] + b.skill.get(q, 30.0)) * .15, .1)
 	Game.S.jobs.due = {"day": Game.S.day + 4, "look": Coats.child(r, a.look, b.look), "skill": k, "of": [a.name, b.name]}; Game.dirty = true; Game.save_game(); Sound.play("coins"); main.menu.close(true); main.menu.stack.clear(); main.hud.note("A foal is on the way", "%s and %s, in four nights" % [a.name, b.name])
-func due_text() -> String: var n: int = int(Game.S.jobs.due.day) - Game.S.day; return "%s and %s: a foal in %d %s" % [Game.S.jobs.due.of[0], Game.S.jobs.due.of[1], n, "night" if n == 1 else "nights"]
+func due_text() -> String: var n: int = maxi(1, int(Game.S.jobs.due.day) - Game.S.day); return "%s and %s: a foal in %d %s" % [Game.S.jobs.due.of[0], Game.S.jobs.due.of[1], n, "night" if n == 1 else "nights"]
 ## in the night, when nobody looked
 func _born() -> Dictionary:
-	var d: Dictionary = Game.S.jobs.get("due", {}); if d.is_empty() or Game.S.day < int(d.day) or Game.S.horses.size() >= 10: return {}
+	var d: Dictionary = Game.S.jobs.get("due", {}); if d.is_empty() or Game.S.day < int(d.day) or Game.S.horses.size() >= w.places.stalls.home.size(): return {}
 	var l := Horse.fresh().merged(d.look, true); l.tack = Tack.bare().merged(d.look.get("tack", {}), true); Game.S.jobs.erase("due"); var q = Game.add_horse(Words.HORSES[randi() % Words.HORSES.size()], l, l.age); q.bond = 30.0; for k in d.skill: q.skill[k] = float(d.skill[k])
 	bring(q); return q
 const FEED := {"hay": ["Hay", 26.0, 0.0, 4], "oats": ["Oats", 20.0, 3.0, 7], "mash": ["Warm bran mash", 34.0, 8.0, 14], "carrot": ["Carrot", 4.0, 5.0, 3], "apple": ["Apple", 4.0, 5.0, 3], "herbs": ["Meadow herbs", 8.0, 14.0, 16]}
@@ -255,7 +257,7 @@ func did(s: Steed, k: String, n := 1.0) -> void:
 	s.D.did[k] = s.D.did.get(k, 0.0) + n
 func done_today(s: Steed, k: String) -> float: return s.D.did.get(k, 0.0) if s.D.did.get("day", 0) == Game.S.day else 0.0
 func feed(s: Steed, what: String) -> void:
-	var f: Array = FEED[what]; pl.put_down(); s.D.food = minf(100.0, s.D.food + f[1]); s.D.joy = minf(100.0, s.D.joy + f[2]); did(s, "feed"); fond(s, .8); s.graze = 1.0; s.set_meta("t", 8.0); Sound.play("eat", s.position + Vector3.UP, 0.0); main.tale.step("feed", s)
+	var f: Array = FEED[what]; pl.hold = ""; pl.put_down(); s.D.food = minf(100.0, s.D.food + f[1]); s.D.joy = minf(100.0, s.D.joy + f[2]); did(s, "feed"); fond(s, .8); s.graze = 1.0; s.set_meta("t", 8.0); Sound.play("eat", s.position + Vector3.UP, 0.0); main.tale.step("feed", s)
 func water(s: Steed) -> void: pl.put_down(); s.D.water = 100.0; did(s, "water"); fond(s, .5); Sound.play("pour", s.position, 0.0); main.tale.step("water", s)
 func treat(s: Steed = null) -> void:
 	if s == null: s = pl.steed if pl.steed else mine_near()

@@ -35,6 +35,8 @@ func _draw() -> void:
 	for n in w.land.lines:
 		var pts := PackedVector2Array(); for q in w.land.lines[n]: var p := Vector2(q[0], q[1]); if absf(p.x) < R and absf(p.y) < R: pts.append(to(p))
 		if n != "river" and pts.size() > 1: draw_polyline(pts, Color(.60, .40, .26, .9), 3.0, true)
-	for k in PLACES: draw_circle(to(Vector2(PLACES[k][1], PLACES[k][2])), 7, Color(.72, .16, .30)); draw_circle(to(Vector2(PLACES[k][1], PLACES[k][2])), 3.5, Color(1, .95, .9))
+	for k in PLACES:
+		if k == "glade" and Game.main.tale.n < 8: continue      # nobody has told her of it yet
+		draw_circle(to(Vector2(PLACES[k][1], PLACES[k][2])), 7, Color(.72, .16, .30)); draw_circle(to(Vector2(PLACES[k][1], PLACES[k][2])), 3.5, Color(1, .95, .9))
 	for h: Steed in Game.main.life.herd.values(): draw_circle(to(Vector2(h.position.x, h.position.z)), 4, Color(.45, .25, .12))
 	var pl: Player = Game.main.pl; var a := pl.at(); var c := to(Vector2(a.x, a.z)); var d := Vector2(-sin(pl.heading()), -cos(pl.heading())); draw_colored_polygon([c + d * 17, c - d * 9 + d.orthogonal() * 10, c - d * 9 - d.orthogonal() * 10], Color(1, .97, .92)); draw_colored_polygon([c + d * 13, c - d * 6 + d.orthogonal() * 7, c - d * 6 - d.orthogonal() * 7], Color(.90, .22, .42))

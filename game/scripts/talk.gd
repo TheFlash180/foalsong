@@ -37,6 +37,9 @@ func _one(who: String, text: String, choices: Array, f: Folk) -> int:
 func _auto(n: int) -> void: await get_tree().process_frame; next.emit(auto_pick if n else 0)
 var auto_pick := 0
 func _close() -> void: on = false; asking = false; root.visible = false; by = null
+## back out of a question: the last answer is always the way out
+func _input(e: InputEvent) -> void:
+	if on and asking and t > .35 and not main.menu.is_open() and e.is_action_pressed("ui_cancel"): get_viewport().set_input_as_handled(); Sound.play("ui_back"); next.emit(row.get_child_count() - 2)
 func _process(dt: float) -> void:
 	if not on: return
 	t += dt; var n := text_l.text.length(); text_l.visible_characters = mini(n, int(t * 52.0)); root.visible = not main.menu.is_open()

@@ -96,7 +96,10 @@ func _start_place() -> void:
 	main.cam.zoom = 1.0; main.cam.snap()
 func leave(at_once := false) -> void:
 	if phase == "build": return      # not here yet: nothing to leave
-	s.landed.disconnect(_landed); s.refused.disconnect(_refuse); s.top_k = 1.0; main.cam.tight = 0.0; main.cam.lead = Vector3.ZERO; pl.frozen = false; main.contest = null; ctl.fake.clear(); for f in main.life.folk.values(): f.visible = true
+	s.landed.disconnect(_landed); s.refused.disconnect(_refuse); s.top_k = 1.0; main.cam.tight = 0.0; main.cam.lead = Vector3.ZERO; pl.frozen = false; main.contest = null
+	# the lap of honour may be left from the pause menu: she gets her own legs and eyes back whichever way it ends
+	pl.set_process(true); s.ghost = false; pl.who.anim.cheer = 0.0; if hon > 0.0: main.cam.held = Callable()
+	ctl.fake.clear(); for f in main.life.folk.values(): f.visible = true
 	main.life.crowd_busy(false)
 	if not at_once: main.life.arrive(K.at)
 	main.hud.drop_hints(); queue_free()
@@ -347,7 +350,7 @@ func _s_wall(st: Dictionary, _dt: float) -> bool:
 	if st.has("res") and not s.air:
 		var ok: bool = st.res > 0; st.erase("res"); if ok: st.n += 1; score = st.n * 20.0; note("%.2f metres!" % (st.h + (st.n - 1) * .10), 1.6); Sound.play("cheer", Vector3.INF, -4.0)
 		if not ok: refused += 1; note("Bricks down", 1.4); Sound.play("ooh", Vector3.INF, -4.0)
-		if st.n >= 5 or refused >= 3: lines = [["Highest", "%.2f m" % (st.h + maxf(0, st.n - 1) * .10)]]; score = [0.0, 45.0, 62.0, 66.0, 75.0, 100.0][st.n]; text = ""; return true
+		if st.n >= 5 or refused >= 3: lines = [["Highest", "%.2f m" % (st.h + (st.n - 1) * .10) if st.n > 0 else "none yet"]]; score = [0.0, 45.0, 62.0, 66.0, 75.0, 100.0][st.n]; text = ""; return true
 		st.wait = true
 	if st.get("wait", false) and s.position.x > C.x + 14.0 or s.position.x < C.x - 6.0 and st.get("wait", false): st.wait = false; _wall()
 	if stuck_t > 4.0 and s.position.distance_to(wall_.position) < 6.0: stuck_t = 0.0; st.res = -1
@@ -365,7 +368,7 @@ func _make_poles() -> void:
 func _make_flags() -> void:
 	var n: int = [2, 2, 3, 3, 4][level]; limit = [48.0, 45.0, 62.0, 59.0, 74.0][level]; var A := C + Vector2(-28, 0); var B := C + Vector2(26, 0); barrel(A, Color(.23, .5, .5)); barrel(B); ready_at = [C + Vector2(-41, 3), -PI * .5]
 	for q in n:
-		var fl := Node3D.new(); add_child(fl); var m := Make.new(); m.pole(Vector3.ZERO, Vector3(0, 1.0, 0), .012, .012, Make.PAINT, Color(.9, .85, .7), 6); m.tri(Vector3(0, .98, 0), Vector3(0, .68, 0), Vector3(.42, .83, 0), Make.CLOTH, Places.GAY[q % 5], true); m.done(fl); fl.position = w.places.at(B.x - .12 + q * .08, B.y, .75); fl.rotation.y = q
+		var fl := Node3D.new(); add_child(fl); var m := Make.new(); m.pole(Vector3.ZERO, Vector3(0, 1.0, 0), .012, .012, Make.PAINT, Color(.9, .85, .7), 6); m.tri(Vector3(0, .98, 0), Vector3(0, .68, 0), Vector3(.42, .83, 0), Make.CLOTH, Places.GAY[q % 5], true); m.done(fl); things.append(fl); fl.position = w.places.at(B.x - .12 + q * .08, B.y, .75); fl.rotation.y = q
 		steps.append({"t": "do", "at": B, "r": 3.0, "slow": 5.5, "say": "Take the flag", "f": func(): fl.reparent(pl.who); fl.position = Vector3(.45, 1.0, -.2)}); steps.append({"t": "do", "at": A, "r": 3.0, "slow": 5.5, "say": "Put it in", "f": func(): fl.reparent(self); fl.global_transform = Transform3D(Basis(Vector3.UP, q * 1.3), w.places.at(A.x + q * .1, A.y, .75))})
 	gate(C + Vector2(-36, 0), Vector2(-1, 0), 9.0)
 func _make_dressage() -> void:

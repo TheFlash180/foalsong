@@ -73,8 +73,14 @@ func step(what: String, x: Variant = null) -> void:
 		"class":
 			if n == 8: n = 9
 			if n == 9 and x.medal > 0: n = 11 if foal().size() and foal().look.age >= .68 else 10; if "cress" not in Game.S.seen: Game.S.seen.append("cress"); pending = ["cressida", ["You're the girl from Larkmead. On *that*?", "Hm. A rosette is a rosette, I suppose. The next one is mine."]]
-			if n == 12 and x.medal > 0 and x.level >= 2: n = 13; pending = ["cressida", ["All right. I've been practising since I was four, and you came out of a barn with a pony.", "I'd like to shake your hand. And then I'd like to beat you at the World."]]
-			if n == 13 and x.medal > 0 and x.level >= 4: n = 14; pending = ["gran", ["The World. My girl, at the World!", "Your grandfather always said Larkmead would have a champion one day. He thought it would be a horse. It was both of you."]]
+			if n == 12 and won_at() >= 2: n = 13; pending = ["cressida", ["All right. I've been practising since I was four, and you came out of a barn with a pony.", "I'd like to shake your hand. And then I'd like to beat you at the World."]]
+			elif n == 13 and won_at() >= 4: n = 14; pending = ["gran", ["The World. My girl, at the World!", "Your grandfather always said Larkmead would have a champion one day. He thought it would be a horse. It was both of you."]]
+## the highest level with a medal, whenever it was won: one from before the story asked for it counts too
+func won_at() -> int:
+	var b := -1
+	for k in Game.S.medals:
+		for i in Game.S.medals[k].size(): if Game.S.medals[k][i] > 0: b = maxi(b, i)
+	return b
 var pending := []
 ## after the results are closed
 func after() -> void: if pending.size(): var p := pending; pending = []; await main.wait(.9); await say(p[0], p[1])
@@ -91,6 +97,7 @@ func meet(f: Folk) -> void:
 	var k := f.key; var first: bool = not k in Game.S.met; if first: Game.S.met.append(k); Game.dirty = true
 	if k == "gran" and n == 0:
 		await main.talk.say("Gran", ["There you are, {me}! Up with the larks. That's how the farm got its name.", "I've been thinking. You've been mucking out other people's horses since you could hold a fork. It's time you had one of your own.", "But first show me you can still look after one. Biscuit's in the barn, and he's been rolling in something. Give him a good brush."], f); n = 1; main.hud.say_hint("{use} to do whatever the words offer", 8.0); return
+	if k == "hettie" and n < 4: await main.talk.say("Hettie", ["You're up early! Your gran was asking for you. See her first, and then come back and see me."], f); return
 	if k == "hettie" and n in [4, 5]:
 		n = 5; await main.talk.say("Hettie", ["So you're the one! Your gran has talked about nothing else.", "They're all in here. Take your time. You don't choose a foal, really. One of them looks at you, and that's that."], f); main.menu.open("foals"); return
 	if k == "hettie":

@@ -85,7 +85,9 @@ func _carry() -> void:
 	var h := who.anim.at("hand_r"); carried.global_position = who.global_transform * h.origin - Vector3(0, carried.get_meta("drop", .32), 0)
 func take(what: String, node: Node3D) -> void:
 	put_down(); hold = what; carried = node; if node: main.add_child(node); who.anim.carry_r = 1.0
+## feed nobody ate goes back on the shelf
 func put_down() -> void:
+	if Life.FEED.has(hold): Game.S.stock[hold] = int(Game.S.stock.get(hold, 0)) + 1; Game.dirty = true
 	if carried: carried.queue_free(); carried = null
 	hold = ""; who.anim.carry_r = 0.0
 
